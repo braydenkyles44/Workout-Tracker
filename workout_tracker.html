@@ -140,20 +140,21 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      gap: 8px;
     }
 
     .brand h1 {
       margin: 0;
-      font-size: clamp(1.75rem, 7vw, 2.4rem);
+      font-size: clamp(1.9rem, 7.5vw, 2.6rem);
       line-height: 1.1;
       font-weight: 750;
     }
 
     .brand-logo {
-      width: 34px;
-      height: 34px;
-      flex: 0 0 auto;
+      position: absolute;
+      top: 9px;
+      left: 2px;
+      width: 40px;
+      height: 40px;
       color: var(--accent);
     }
 
@@ -1018,13 +1019,13 @@
     <header>
       <div class="brand">
         <div class="brand-title">
-          <svg class="brand-logo" viewBox="0 0 64 64" aria-hidden="true">
-            <path d="M5 33h14l7-18 12 35 9-24 6 7h6" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" />
-          </svg>
           <h1>PulseLog</h1>
         </div>
         <span id="saveStatus" class="save-status">Auto-saved</span>
       </div>
+      <svg class="brand-logo" viewBox="0 0 64 64" role="img" aria-label="PulseLog">
+        <path d="M5 33h14l7-18 12 35 9-24 6 7h6" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" />
+      </svg>
       <div class="header-actions">
         <button type="button" class="menu-toggle" id="navigationMenuBtn" aria-label="Toggle navigation menu" aria-expanded="false" aria-controls="navigationMenu">
           <span></span>
