@@ -616,6 +616,10 @@
       box-shadow: -12px 0 32px rgba(0, 0, 0, 0.45);
     }
 
+    .profile-drawer {
+      width: min(520px, 100vw);
+    }
+
     .drawer-header {
       display: flex;
       justify-content: space-between;
@@ -623,6 +627,52 @@
       margin-bottom: 16px;
       padding-bottom: 10px;
       border-bottom: 1px solid var(--border);
+    }
+
+    .profile-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .profile-progress-track {
+      height: 10px;
+      margin: 8px 0;
+      overflow: hidden;
+      background: var(--surface-2);
+      border-radius: var(--radius-pill);
+    }
+
+    .profile-progress-fill {
+      height: 100%;
+      width: 0;
+      background: var(--accent);
+      border-radius: inherit;
+      transition: width 0.2s ease;
+    }
+
+    .profile-list {
+      display: grid;
+      gap: 8px;
+    }
+
+    .profile-list-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      padding: 9px 11px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-control);
+    }
+
+    .profile-list-item button {
+      flex-shrink: 0;
+    }
+
+    @media (max-width: 520px) {
+      .profile-grid { grid-template-columns: 1fr; }
     }
 
     .custom-section {
@@ -686,6 +736,7 @@
         <span id="saveStatus" class="save-status">Auto-saved</span>
       </div>
       <div class="header-actions">
+        <button type="button" id="profileBtn">Profile</button>
         <button type="button" id="customizeBtn">Customize</button>
         <button type="button" id="exportBtn">Export JSON</button>
         <button type="button" id="importBtn">Import JSON</button>
@@ -920,11 +971,104 @@
     <button type="button" id="resetPrefsBtn" style="width:100%;">Reset Customization Defaults</button>
   </aside>
 
+  <aside id="profileDrawer" class="drawer profile-drawer hidden" aria-label="Fitness profile">
+    <div class="drawer-header">
+      <h2 style="margin:0;font-size:1.15rem;">Your Profile</h2>
+      <button type="button" id="closeProfileBtn" aria-label="Close profile">&times;</button>
+    </div>
+
+    <form id="profileForm">
+      <div class="profile-grid">
+        <div>
+          <label for="profileBirthday">Birthday</label>
+          <input type="date" id="profileBirthday" />
+          <div id="profileAge" class="muted" aria-live="polite">Age not set</div>
+        </div>
+        <div>
+          <label for="profileUnit">Weight unit</label>
+          <select id="profileUnit">
+            <option value="lbs">lbs</option>
+            <option value="kg">kg</option>
+          </select>
+        </div>
+        <div>
+          <label for="profileWeight">Current weight</label>
+          <input type="number" id="profileWeight" min="1" step="any" placeholder="e.g., 165" />
+        </div>
+        <div>
+          <label for="profileHeight">Height (cm)</label>
+          <input type="number" id="profileHeight" min="40" max="280" step="any" placeholder="e.g., 175" />
+        </div>
+        <div>
+          <label for="profileGoal">Fitness goal</label>
+          <select id="profileGoal">
+            <option value="muscle">Build muscle mass</option>
+            <option value="endurance">Build endurance</option>
+            <option value="strength">Become stronger</option>
+          </select>
+        </div>
+        <div>
+          <label for="profileTargetWeight">Target weight</label>
+          <input type="number" id="profileTargetWeight" min="1" step="any" placeholder="Optional" />
+        </div>
+        <div>
+          <label for="profileTargetDate">Target date</label>
+          <input type="date" id="profileTargetDate" />
+        </div>
+      </div>
+      <button type="submit" class="primary" style="width:100%;margin-top:12px;">Save Profile</button>
+      <button type="button" id="logWeightBtn" style="width:100%;margin-top:8px;">Log Today's Weight</button>
+    </form>
+
+    <section class="custom-section" style="margin-top:20px;">
+      <h3 style="margin:0 0 4px;">Progress &amp; Growth</h3>
+      <div class="summary-strip">
+        <div class="stat-box">
+          <div class="stat-label">Starting Weight</div>
+          <div class="stat-value" id="profileStartWeight">-</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">Weight Change</div>
+          <div class="stat-value" id="profileWeightChange">-</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-label">Target</div>
+          <div class="stat-value" id="profileTargetSummary">-</div>
+        </div>
+      </div>
+      <div id="profileGoalProgress" class="muted" aria-live="polite">Add a starting and target weight to track your goal.</div>
+      <div class="profile-progress-track" role="progressbar" aria-label="Weight goal progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+        <div id="profileProgressFill" class="profile-progress-fill"></div>
+      </div>
+      <h4 style="margin:14px 0 6px;">Weight history</h4>
+      <div id="profileWeightHistory" class="profile-list muted">Log a weight to start tracking growth.</div>
+    </section>
+
+    <section class="custom-section">
+      <h3 style="margin:0 0 4px;">Personal Records (PRs)</h3>
+      <form id="prForm">
+        <div class="profile-grid">
+          <div>
+            <label for="prExercise">Exercise</label>
+            <input type="text" id="prExercise" maxlength="100" required placeholder="e.g., Bench press" />
+          </div>
+          <div>
+            <label for="prWeight">Max weight (<span id="prUnitLabel">lbs</span>)</label>
+            <input type="number" id="prWeight" min="0.1" step="any" required />
+          </div>
+        </div>
+        <button type="submit" class="primary" style="width:100%;margin-top:8px;">Save PR</button>
+      </form>
+      <div id="prList" class="profile-list" style="margin-top:10px;"></div>
+    </section>
+  </aside>
+
   <script>
     const STORAGE_KEY = 'pulselog_workouts_v1';
     const THEME_KEY = 'pulselog_theme_v1';
     const PREFS_KEY = 'pulselog_prefs_v1';
     const PLAN_KEY = 'pulselog_weekly_plan_v1';
+    const PROFILE_KEY = 'pulselog_profile_v1';
 
     const THEMES = [
       { id: 'dark', label: 'Slate Dark', metaColor: '#0b1120', chartLine: '#3b82f6', chartFill: 'rgba(59, 130, 246, 0.2)' },
@@ -944,6 +1088,7 @@
 
     const PLAN_GOALS = ['muscle', 'strength', 'endurance'];
     const PLAN_EQUIPMENT = ['weights', 'pullupBar', 'machines'];
+    const PROFILE_GOALS = ['muscle', 'endurance', 'strength'];
     const PLAN_EXERCISES = {
       chest: [
         { name: 'Bench press', equipment: ['weights'] },
@@ -1035,8 +1180,101 @@
     let prefs = loadPrefs();
     let state = loadState();
     let planState = loadPlanState();
+    let profile = loadProfile();
     let editingId = null;
     let chartInstance = null;
+
+    function isValidISODate(value) {
+      if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+      const date = new Date(`${value}T00:00:00Z`);
+      return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value;
+    }
+
+    function validPositiveNumber(value) {
+      const number = Number(value);
+      return Number.isFinite(number) && number > 0 ? number : null;
+    }
+
+    function normalizeProfile(parsed) {
+      const value = parsed && typeof parsed === 'object' ? parsed : {};
+      const weightHistory = Array.isArray(value.weightHistory)
+        ? value.weightHistory
+          .filter((entry) => entry && typeof entry === 'object' && isValidISODate(entry.date)
+            && validPositiveNumber(entry.weight))
+          .map((entry) => ({
+            date: entry.date,
+            weight: validPositiveNumber(entry.weight),
+            unit: entry.unit === 'kg' ? 'kg' : 'lbs'
+          }))
+          .sort((a, b) => a.date.localeCompare(b.date))
+        : [];
+      const prs = Array.isArray(value.prs)
+        ? value.prs
+          .filter((entry) => entry && typeof entry === 'object'
+            && String(entry.exercise || '').trim() && validPositiveNumber(entry.weight))
+          .map((entry) => ({
+            exercise: String(entry.exercise).trim().slice(0, 100),
+            weight: validPositiveNumber(entry.weight),
+            unit: entry.unit === 'kg' ? 'kg' : 'lbs',
+            date: isValidISODate(entry.date) ? entry.date : ''
+          }))
+        : [];
+      const startingWeight = value.startingWeight && typeof value.startingWeight === 'object'
+        ? {
+          weight: validPositiveNumber(value.startingWeight.weight),
+          unit: value.startingWeight.unit === 'kg' ? 'kg' : 'lbs'
+        }
+        : null;
+      return {
+        birthday: isValidISODate(value.birthday) && value.birthday <= todayISO() ? value.birthday : '',
+        weight: validPositiveNumber(value.weight),
+        height: validPositiveNumber(value.height),
+        unit: value.unit === 'kg' ? 'kg' : 'lbs',
+        goal: PROFILE_GOALS.includes(value.goal) ? value.goal : 'muscle',
+        targetWeight: validPositiveNumber(value.targetWeight),
+        targetDate: isValidISODate(value.targetDate) ? value.targetDate : '',
+        startingWeight: startingWeight && startingWeight.weight
+          ? startingWeight
+          : (weightHistory[0] ? { weight: weightHistory[0].weight, unit: weightHistory[0].unit } : null),
+        weightHistory,
+        prs
+      };
+    }
+
+    function loadProfile() {
+      try {
+        const raw = localStorage.getItem(PROFILE_KEY);
+        return normalizeProfile(raw ? JSON.parse(raw) : null);
+      } catch (err) {
+        console.warn('Could not load fitness profile:', err);
+        return normalizeProfile(null);
+      }
+    }
+
+    function saveProfileData() {
+      try {
+        localStorage.setItem(PROFILE_KEY, JSON.stringify(profile));
+        return true;
+      } catch (err) {
+        console.warn('Could not save fitness profile:', err);
+        document.getElementById('saveStatus').textContent = 'Profile save warning';
+        return false;
+      }
+    }
+
+    function calculateAge(birthday) {
+      if (!isValidISODate(birthday)) return null;
+      const [year, month, day] = birthday.split('-').map(Number);
+      const today = new Date();
+      let age = today.getFullYear() - year;
+      if (today.getMonth() + 1 < month || (today.getMonth() + 1 === month && today.getDate() < day)) age--;
+      return age >= 0 ? age : null;
+    }
+
+    function convertWeight(value, fromUnit, toUnit) {
+      if (!Number.isFinite(value) || fromUnit === toUnit) return value;
+      return fromUnit === 'lbs' ? value / 2.2046226218 : value * 2.2046226218;
+    }
 
     function savePrefs() {
       try {
@@ -1314,6 +1552,136 @@
         .replace(/</g, '&lt;')
         .replace(/>/g, '&gt;')
         .replace(/"/g, '&quot;');
+    }
+
+    function updateProfileAge() {
+      const age = calculateAge(document.getElementById('profileBirthday').value);
+      document.getElementById('profileAge').textContent = age === null ? 'Age not set' : `Age: ${age}`;
+    }
+
+    function renderProfile() {
+      document.getElementById('profileBirthday').value = profile.birthday;
+      document.getElementById('profileWeight').value = profile.weight ?? '';
+      document.getElementById('profileHeight').value = profile.height ?? '';
+      document.getElementById('profileUnit').value = profile.unit;
+      document.getElementById('profileGoal').value = profile.goal;
+      document.getElementById('profileTargetWeight').value = profile.targetWeight ?? '';
+      document.getElementById('profileTargetDate').value = profile.targetDate;
+      document.getElementById('prUnitLabel').textContent = profile.unit;
+      updateProfileAge();
+      renderProfileProgress();
+      renderPersonalRecords();
+    }
+
+    function renderProfileProgress() {
+      const startEl = document.getElementById('profileStartWeight');
+      const changeEl = document.getElementById('profileWeightChange');
+      const targetEl = document.getElementById('profileTargetSummary');
+      const goalEl = document.getElementById('profileGoalProgress');
+      const progressTrack = document.querySelector('.profile-progress-track');
+      const progressFill = document.getElementById('profileProgressFill');
+      const historyContainer = document.getElementById('profileWeightHistory');
+      const current = profile.weight;
+      const starting = profile.startingWeight;
+      const startInUnit = starting
+        ? convertWeight(starting.weight, starting.unit, profile.unit)
+        : null;
+
+      startEl.textContent = startInUnit ? `${startInUnit.toFixed(1)} ${profile.unit}` : '-';
+      changeEl.textContent = startInUnit !== null && current !== null
+        ? `${current - startInUnit >= 0 ? '+' : ''}${(current - startInUnit).toFixed(1)} ${profile.unit}`
+        : '-';
+      targetEl.textContent = profile.targetWeight ? `${profile.targetWeight} ${profile.unit}` : '-';
+
+      let progress = 0;
+      if (startInUnit !== null && current !== null && profile.targetWeight !== null) {
+        const span = profile.targetWeight - startInUnit;
+        progress = span === 0
+          ? (current === profile.targetWeight ? 100 : 0)
+          : Math.max(0, Math.min(100, ((current - startInUnit) / span) * 100));
+        const goalName = {
+          muscle: 'Build muscle mass',
+          endurance: 'Build endurance',
+          strength: 'Become stronger'
+        }[profile.goal];
+        const deadline = profile.targetDate
+          ? (profile.targetDate < todayISO()
+            ? ` · target date passed (${profile.targetDate})`
+            : ` · ${Math.ceil((Date.parse(`${profile.targetDate}T00:00:00`) - Date.now()) / 86400000)} days to target`)
+          : '';
+        goalEl.textContent = `${goalName}: ${progress.toFixed(0)}% toward your weight target${deadline}.`;
+      } else {
+        goalEl.textContent = 'Add a starting weight and target weight to track your goal progress.';
+      }
+      progressFill.style.width = `${progress}%`;
+      progressTrack.setAttribute('aria-valuenow', String(Math.round(progress)));
+
+      historyContainer.replaceChildren();
+      const history = profile.weightHistory.slice(-8).reverse();
+      if (!history.length) {
+        historyContainer.textContent = 'Log a weight to start tracking growth.';
+      } else {
+        history.forEach((entry) => {
+          const row = document.createElement('div');
+          row.className = 'profile-list-item';
+          const label = document.createElement('span');
+          label.textContent = `${entry.date} · ${entry.weight} ${entry.unit}`;
+          row.append(label);
+          historyContainer.append(row);
+        });
+      }
+    }
+
+    function renderPersonalRecords() {
+      const container = document.getElementById('prList');
+      container.replaceChildren();
+      if (!profile.prs.length) {
+        const empty = document.createElement('p');
+        empty.className = 'muted';
+        empty.textContent = 'No PRs added yet.';
+        container.append(empty);
+        return;
+      }
+      profile.prs.forEach((record, index) => {
+        const row = document.createElement('div');
+        row.className = 'profile-list-item';
+        const label = document.createElement('span');
+        label.textContent = `${record.exercise} · ${record.weight} ${record.unit}${record.date ? ` · ${record.date}` : ''}`;
+        const remove = document.createElement('button');
+        remove.type = 'button';
+        remove.className = 'danger';
+        remove.dataset.prIndex = String(index);
+        remove.setAttribute('aria-label', `Remove ${record.exercise} PR`);
+        remove.textContent = 'Remove';
+        row.append(label, remove);
+        container.append(row);
+      });
+    }
+
+    function readProfileForm() {
+      const weight = validPositiveNumber(document.getElementById('profileWeight').value);
+      const nextProfile = normalizeProfile({
+        ...profile,
+        birthday: document.getElementById('profileBirthday').value,
+        weight,
+        height: validPositiveNumber(document.getElementById('profileHeight').value),
+        unit: document.getElementById('profileUnit').value,
+        goal: document.getElementById('profileGoal').value,
+        targetWeight: validPositiveNumber(document.getElementById('profileTargetWeight').value),
+        targetDate: document.getElementById('profileTargetDate').value
+      });
+      if (!nextProfile.startingWeight && weight !== null) {
+        nextProfile.startingWeight = { weight, unit: nextProfile.unit };
+      }
+      return nextProfile;
+    }
+
+    function saveProfileFromForm() {
+      profile = readProfileForm();
+      const saved = saveProfileData();
+      renderProfile();
+      if (saved) document.getElementById('saveStatus').textContent = 'Profile saved';
+      return saved;
     }
 
     function renderLogTab() {
@@ -1772,7 +2140,7 @@
     document.getElementById('progressExerciseSelect').addEventListener('change', renderProgressTab);
 
     document.getElementById('exportBtn').addEventListener('click', () => {
-      const backup = { ...state, workoutPlan: planState };
+      const backup = { ...state, workoutPlan: planState, profile };
       const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
@@ -1803,6 +2171,11 @@
               savePlanState('Plan imported and saved');
               renderPlanTab();
             }
+            if (imported.profile && typeof imported.profile === 'object') {
+              profile = normalizeProfile(imported.profile);
+              saveProfileData();
+              renderProfile();
+            }
             saveState();
             renderLogTab();
             renderProgressTab();
@@ -1826,21 +2199,110 @@
 
     // Customization Drawer Controls
     const drawer = document.getElementById('customizeDrawer');
+    const profileDrawer = document.getElementById('profileDrawer');
     const backdrop = document.getElementById('drawerBackdrop');
 
     function openDrawer() {
+      profileDrawer.classList.add('hidden');
       drawer.classList.remove('hidden');
       backdrop.classList.remove('hidden');
     }
 
     function closeDrawer() {
       drawer.classList.add('hidden');
+      profileDrawer.classList.add('hidden');
       backdrop.classList.add('hidden');
     }
 
+    function openProfileDrawer() {
+      drawer.classList.add('hidden');
+      renderProfile();
+      profileDrawer.classList.remove('hidden');
+      backdrop.classList.remove('hidden');
+    }
+
+    document.getElementById('profileBtn').addEventListener('click', openProfileDrawer);
+    document.getElementById('closeProfileBtn').addEventListener('click', closeDrawer);
     document.getElementById('customizeBtn').addEventListener('click', openDrawer);
     document.getElementById('closeDrawerBtn').addEventListener('click', closeDrawer);
     backdrop.addEventListener('click', closeDrawer);
+
+    document.getElementById('profileBirthday').max = todayISO();
+    document.getElementById('profileBirthday').addEventListener('change', updateProfileAge);
+    document.getElementById('profileForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      saveProfileFromForm();
+    });
+
+    document.getElementById('profileUnit').addEventListener('change', (e) => {
+      const nextUnit = e.target.value === 'kg' ? 'kg' : 'lbs';
+      const weightInput = document.getElementById('profileWeight');
+      const targetInput = document.getElementById('profileTargetWeight');
+      const weight = validPositiveNumber(weightInput.value);
+      const target = validPositiveNumber(targetInput.value);
+      if (weight !== null) weightInput.value = convertWeight(weight, profile.unit, nextUnit).toFixed(1);
+      if (target !== null) targetInput.value = convertWeight(target, profile.unit, nextUnit).toFixed(1);
+      profile.unit = nextUnit;
+      document.getElementById('prUnitLabel').textContent = nextUnit;
+      saveProfileFromForm();
+    });
+
+    document.getElementById('logWeightBtn').addEventListener('click', () => {
+      if (!document.getElementById('profileForm').reportValidity()) return;
+      const updated = readProfileForm();
+      if (updated.weight === null) {
+        const input = document.getElementById('profileWeight');
+        input.setCustomValidity('Enter your current weight before logging it.');
+        input.reportValidity();
+        input.setCustomValidity('');
+        return;
+      }
+      const date = todayISO();
+      const sameDay = updated.weightHistory.find((entry) => entry.date === date);
+      if (sameDay) {
+        sameDay.weight = updated.weight;
+        sameDay.unit = updated.unit;
+      } else {
+        updated.weightHistory.push({ date, weight: updated.weight, unit: updated.unit });
+        updated.weightHistory.sort((a, b) => a.date.localeCompare(b.date));
+      }
+      if (!updated.startingWeight) {
+        updated.startingWeight = { weight: updated.weight, unit: updated.unit };
+      }
+      profile = updated;
+      if (saveProfileData()) document.getElementById('saveStatus').textContent = 'Weight logged';
+      renderProfile();
+    });
+
+    document.getElementById('prForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      profile = readProfileForm();
+      const exercise = document.getElementById('prExercise').value.trim();
+      const weight = validPositiveNumber(document.getElementById('prWeight').value);
+      if (!exercise || weight === null) return;
+      const record = {
+        exercise: exercise.slice(0, 100),
+        weight,
+        unit: profile.unit,
+        date: todayISO()
+      };
+      const existing = profile.prs.findIndex((item) =>
+        item.exercise.toLocaleLowerCase() === record.exercise.toLocaleLowerCase() && item.unit === record.unit);
+      if (existing >= 0) profile.prs[existing] = record;
+      else profile.prs.push(record);
+      if (saveProfileData()) document.getElementById('saveStatus').textContent = 'PR saved';
+      document.getElementById('prExercise').value = '';
+      document.getElementById('prWeight').value = '';
+      renderProfile();
+    });
+
+    document.getElementById('prList').addEventListener('click', (e) => {
+      const button = e.target.closest('[data-pr-index]');
+      if (!button) return;
+      profile.prs.splice(Number(button.dataset.prIndex), 1);
+      if (saveProfileData()) document.getElementById('saveStatus').textContent = 'PR removed';
+      renderProfile();
+    });
 
     document.querySelectorAll('.theme-choice').forEach((btn) => {
       btn.addEventListener('click', () => {
