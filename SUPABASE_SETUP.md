@@ -14,13 +14,15 @@ the browser.
    auth and configure an SMS provider in Supabase. Phone sign-ups use an SMS
    verification code. Phone numbers must include their country code (for
    example, `+15551234567`).
-5. Copy the project's **Project URL** and **anon/public key** from its API
-   settings into `supabase-config.js`. The public key is intended for browser
-   use; never put a service-role key in this file.
+5. The Project URL and **publishable key** are configured in `supabase-config.js`.
+   These public keys are intended for browser use; never put a service-role key
+   in this file.
 
-Until the URL and public key are configured, sign-up and login show a setup
-message. Keep Row Level Security enabled on `pulselog_user_data`; its policies
-restrict every row to the authenticated owner.
+The supplied Project URL and publishable key are already in the app config.
+Run the SQL migration and enable the desired Auth providers before testing
+accounts; without the table, cloud sync will report an error. Keep Row Level
+Security enabled on `pulselog_user_data`; its policies restrict every row to
+the authenticated owner.
 
 New sign-ups carry over workout data already saved in that browser. If email
 confirmation is enabled, that initial data is uploaded after the user confirms
