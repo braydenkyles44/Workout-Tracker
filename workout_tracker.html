@@ -719,8 +719,80 @@
       border-color: var(--success);
     }
 
+    .workout-source-options {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 8px;
+      margin: 12px 0;
+    }
+
+    .workout-source-btn.active,
+    .rest-option.active {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    .session-set {
+      display: grid;
+      gap: 14px;
+      max-width: 520px;
+      margin: 18px auto;
+      text-align: center;
+    }
+
+    .session-set-count {
+      color: var(--accent);
+      font-size: 0.9rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+
+    .session-exercise-name {
+      margin: 0;
+      font-size: clamp(1.5rem, 5vw, 2rem);
+    }
+
+    .session-inputs {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      text-align: left;
+    }
+
+    .session-rest-options {
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .session-timer {
+      font-size: 2.5rem;
+      font-weight: 750;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .session-actions {
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .manual-exercise-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 0;
+      border-bottom: 1px solid var(--border);
+    }
+
     @media (max-width: 520px) {
       .profile-grid { grid-template-columns: 1fr; }
+      .session-inputs { grid-template-columns: 1fr; }
     }
 
     .custom-section {
@@ -784,6 +856,7 @@
         <span id="saveStatus" class="save-status">Auto-saved</span>
       </div>
       <div class="header-actions">
+        <button type="button" class="primary" id="startWorkoutBtn">Start workout</button>
         <button type="button" id="profileBtn">Profile</button>
         <button type="button" id="customizeBtn">Customize</button>
         <button type="button" id="exportBtn">Export JSON</button>
@@ -792,6 +865,74 @@
         <button type="button" id="themeBtn" title="Cycle theme">Theme</button>
       </div>
     </header>
+
+    <section id="guidedWorkoutScreen" class="hidden" aria-label="Guided workout">
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
+          <div>
+            <h2 style="margin:0;font-size:1.2rem;">Start a workout</h2>
+            <p class="muted" style="margin:4px 0 0;">Choose what you want to do today.</p>
+          </div>
+          <button type="button" id="exitWorkoutSetupBtn">Back to app</button>
+        </div>
+        <div class="workout-source-options" id="workoutSourceOptions">
+          <button type="button" class="workout-source-btn" data-workout-source="plan">Use my workout plan</button>
+          <button type="button" class="workout-source-btn" data-workout-source="previous">Repeat last week</button>
+          <button type="button" class="workout-source-btn" data-workout-source="custom">Build a workout</button>
+        </div>
+
+        <div id="planWorkoutSetup" class="hidden">
+          <label for="workoutPlanDay">Choose a plan day</label>
+          <select id="workoutPlanDay"></select>
+          <div id="planWorkoutPreview" class="muted" style="margin-top:10px;"></div>
+        </div>
+        <div id="previousWorkoutSetup" class="hidden">
+          <p id="previousWorkoutSummary" class="muted">Your workouts from the previous 7 days will appear here.</p>
+          <div id="previousWorkoutPreview"></div>
+        </div>
+        <div id="customWorkoutSetup" class="hidden">
+          <form id="manualExerciseForm">
+            <div class="form-row">
+              <div>
+                <label for="manualExerciseName">Exercise</label>
+                <input type="text" id="manualExerciseName" maxlength="100" required placeholder="e.g., Push-ups" />
+              </div>
+              <div class="session-inputs">
+                <div>
+                  <label for="manualExerciseSets">Sets</label>
+                  <input type="number" id="manualExerciseSets" min="1" max="20" value="3" required />
+                </div>
+                <div>
+                  <label for="manualExerciseReps">Reps per set</label>
+                  <input type="number" id="manualExerciseReps" min="1" max="1000" value="10" required />
+                </div>
+              </div>
+            </div>
+            <button type="submit">Add exercise</button>
+          </form>
+          <div id="manualExerciseList" style="margin-top:10px;"></div>
+        </div>
+        <button type="button" class="primary hidden" id="beginWorkoutBtn" style="margin-top:14px;">Begin workout</button>
+      </div>
+
+      <div id="activeWorkoutScreen" class="hidden">
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+            <div>
+              <h2 id="sessionTitle" style="margin:0;font-size:1.2rem;">Your workout</h2>
+              <p id="sessionProgress" class="muted" style="margin:4px 0 0;"></p>
+            </div>
+            <button type="button" id="cancelWorkoutBtn">End workout</button>
+          </div>
+        </div>
+        <div id="sessionExerciseCard" class="card"></div>
+        <div id="sessionCompleteCard" class="card hidden">
+          <h2 style="margin-top:0;">Workout complete</h2>
+          <p id="sessionCompleteSummary" class="muted"></p>
+          <button type="button" class="primary" id="saveWorkoutBtn">Save workout to log</button>
+        </div>
+      </div>
+    </section>
 
     <div class="tabs">
       <button type="button" class="tab-btn active" data-tab="log">Log</button>
@@ -1291,6 +1432,10 @@
     let profile = loadProfile();
     let editingId = null;
     let chartInstance = null;
+    let selectedWorkoutSource = '';
+    let manualWorkoutExercises = [];
+    let workoutSession = null;
+    let workoutRestInterval = null;
 
     function isValidISODate(value) {
       if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
@@ -2220,6 +2365,392 @@
       });
       renderWeeklyPlan();
     }
+
+    function planDayIndex(date) {
+      const weekday = new Date(`${date}T00:00:00Z`).getUTCDay();
+      return (weekday + 6) % 7;
+    }
+
+    function parseRepTarget(reps) {
+      const values = String(reps).match(/\d+/g);
+      return values ? Number(values[values.length - 1]) : 1;
+    }
+
+    function readPreviousWeekWorkout() {
+      const exercises = [];
+      for (let daysAgo = 7; daysAgo >= 1; daysAgo--) {
+        const date = shiftISO(todayISO(), -daysAgo);
+        getEntriesForDate(date).forEach((entry) => {
+          exercises.push({
+            name: entry.exercise,
+            unit: entry.unit,
+            dropset: entry.dropset,
+            sets: entry.sets.map((set) => ({ weight: set.weight, reps: set.reps })),
+            completedSets: []
+          });
+        });
+      }
+      return exercises;
+    }
+
+    function renderPlanWorkoutPreview() {
+      const day = planState.days[Number(document.getElementById('workoutPlanDay').value)];
+      const preview = document.getElementById('planWorkoutPreview');
+      if (!day || !day.exercises.length) {
+        preview.textContent = day ? 'This is a rest day. Choose another plan day to start a workout.' : 'Build a workout plan first to use this option.';
+        document.getElementById('beginWorkoutBtn').classList.add('hidden');
+        return;
+      }
+      preview.textContent = `${day.name}: ${day.exercises.map((exercise) =>
+        `${exercise.name} · ${exercise.sets} sets of ${exercise.reps}`).join(' | ')}`;
+      document.getElementById('beginWorkoutBtn').classList.remove('hidden');
+    }
+
+    function renderPreviousWorkoutPreview() {
+      const exercises = readPreviousWeekWorkout();
+      const summary = document.getElementById('previousWorkoutSummary');
+      const preview = document.getElementById('previousWorkoutPreview');
+      const begin = document.getElementById('beginWorkoutBtn');
+      if (!exercises.length) {
+        summary.textContent = 'No workouts logged in the previous 7 days yet.';
+        preview.replaceChildren();
+        begin.classList.add('hidden');
+        return;
+      }
+      summary.textContent = `${exercises.length} exercises from your previous 7 days:`;
+      preview.innerHTML = `<ul>${exercises.map((exercise) =>
+        `<li>${escapeHtml(exercise.name)} · ${exercise.sets.length} sets</li>`).join('')}</ul>`;
+      begin.classList.remove('hidden');
+    }
+
+    function renderManualWorkoutExercises() {
+      const list = document.getElementById('manualExerciseList');
+      if (!manualWorkoutExercises.length) {
+        list.innerHTML = '<p class="muted">Add exercises to build your workout.</p>';
+        return;
+      }
+      list.innerHTML = manualWorkoutExercises.map((exercise, index) => `
+        <div class="manual-exercise-row">
+          <span><strong>${escapeHtml(exercise.name)}</strong> · ${exercise.sets.length} × ${exercise.sets[0].reps}</span>
+          <button type="button" data-remove-manual-exercise="${index}">Remove</button>
+        </div>
+      `).join('');
+    }
+
+    function showGuidedWorkout() {
+      document.querySelector('.tabs').classList.add('hidden');
+      ['log', 'progress', 'history', 'plan', 'goals'].forEach((tab) => {
+        document.getElementById(`tab-${tab}`).classList.add('hidden');
+      });
+      document.getElementById('guidedWorkoutScreen').classList.remove('hidden');
+    }
+
+    function closeGuidedWorkout() {
+      if (workoutRestInterval) {
+        clearInterval(workoutRestInterval);
+        workoutRestInterval = null;
+      }
+      workoutSession = null;
+      document.getElementById('guidedWorkoutScreen').classList.add('hidden');
+      document.querySelector('.tabs').classList.remove('hidden');
+      switchTab('log');
+      renderLogTab();
+    }
+
+    function startGuidedWorkout() {
+      showGuidedWorkout();
+      document.getElementById('activeWorkoutScreen').classList.add('hidden');
+      document.getElementById('workoutSourceOptions').classList.remove('hidden');
+      document.getElementById('planWorkoutSetup').classList.add('hidden');
+      document.getElementById('previousWorkoutSetup').classList.add('hidden');
+      document.getElementById('customWorkoutSetup').classList.add('hidden');
+      document.getElementById('beginWorkoutBtn').classList.add('hidden');
+      document.querySelectorAll('.workout-source-btn').forEach((button) => button.classList.remove('active'));
+      selectedWorkoutSource = '';
+    }
+
+    function prepareWorkoutSetup(source) {
+      selectedWorkoutSource = source;
+      document.querySelectorAll('.workout-source-btn').forEach((button) => {
+        button.classList.toggle('active', button.dataset.workoutSource === source);
+      });
+      document.getElementById('planWorkoutSetup').classList.toggle('hidden', source !== 'plan');
+      document.getElementById('previousWorkoutSetup').classList.toggle('hidden', source !== 'previous');
+      document.getElementById('customWorkoutSetup').classList.toggle('hidden', source !== 'custom');
+      const begin = document.getElementById('beginWorkoutBtn');
+      begin.classList.add('hidden');
+
+      if (source === 'plan') {
+        const select = document.getElementById('workoutPlanDay');
+        select.innerHTML = planState.days.map((day, index) =>
+          `<option value="${index}">${escapeHtml(day.name)}${day.exercises.length ? '' : ' · Rest day'}</option>`).join('');
+        const todayIndex = planDayIndex(todayISO());
+        select.value = String(planState.days[todayIndex]?.exercises.length ? todayIndex
+          : Math.max(0, planState.days.findIndex((day) => day.exercises.length)));
+        renderPlanWorkoutPreview();
+      } else if (source === 'previous') {
+        renderPreviousWorkoutPreview();
+      } else if (source === 'custom') {
+        renderManualWorkoutExercises();
+        if (manualWorkoutExercises.length) begin.classList.remove('hidden');
+      }
+    }
+
+    function buildGuidedWorkoutExercises() {
+      if (selectedWorkoutSource === 'plan') {
+        const day = planState.days[Number(document.getElementById('workoutPlanDay').value)];
+        return (day?.exercises || []).map((exercise) => ({
+          name: exercise.name,
+          repInstruction: exercise.reps,
+          unit: prefs.defaultUnit,
+          dropset: false,
+          sets: Array.from({ length: exercise.sets }, () => ({
+            weight: 0,
+            reps: parseRepTarget(exercise.reps)
+          })),
+          completedSets: []
+        }));
+      }
+      if (selectedWorkoutSource === 'previous') return readPreviousWeekWorkout();
+      if (selectedWorkoutSource === 'custom') return manualWorkoutExercises;
+      return [];
+    }
+
+    function beginGuidedWorkout() {
+      const exercises = buildGuidedWorkoutExercises();
+      if (!exercises.length) return;
+      workoutSession = {
+        title: selectedWorkoutSource === 'plan' ? 'Workout plan'
+          : selectedWorkoutSource === 'previous' ? 'Last week’s workout' : 'Custom workout',
+        date: todayISO(),
+        exercises,
+        exerciseIndex: 0,
+        restEndsAt: null,
+        restDuration: 45
+      };
+      document.getElementById('workoutSourceOptions').classList.add('hidden');
+      document.getElementById('planWorkoutSetup').classList.add('hidden');
+      document.getElementById('previousWorkoutSetup').classList.add('hidden');
+      document.getElementById('customWorkoutSetup').classList.add('hidden');
+      document.getElementById('beginWorkoutBtn').classList.add('hidden');
+      document.getElementById('activeWorkoutScreen').classList.remove('hidden');
+      renderActiveWorkout();
+    }
+
+    function renderActiveWorkout() {
+      if (!workoutSession) return;
+      const session = workoutSession;
+      const exercise = session.exercises[session.exerciseIndex];
+      document.getElementById('sessionTitle').textContent = session.title;
+      document.getElementById('sessionProgress').textContent =
+        `Exercise ${Math.min(session.exerciseIndex + 1, session.exercises.length)} of ${session.exercises.length}`;
+      const exerciseCard = document.getElementById('sessionExerciseCard');
+      const completeCard = document.getElementById('sessionCompleteCard');
+      if (!exercise) {
+        exerciseCard.classList.add('hidden');
+        completeCard.classList.remove('hidden');
+        const completed = session.exercises.reduce((sum, item) => sum + item.completedSets.length, 0);
+        document.getElementById('sessionCompleteSummary').textContent =
+          `${session.exercises.length} exercises and ${completed} completed sets are ready to save to your workout log.`;
+        return;
+      }
+
+      exerciseCard.classList.remove('hidden');
+      completeCard.classList.add('hidden');
+      const completedSets = exercise.completedSets.length;
+      if (completedSets >= exercise.sets.length) {
+        exerciseCard.innerHTML = `
+          <div class="session-set">
+            <div class="session-set-count">Exercise ${session.exerciseIndex + 1} of ${session.exercises.length}</div>
+            <h2 class="session-exercise-name">${escapeHtml(exercise.name)}</h2>
+            <p class="muted">All ${exercise.sets.length} sets complete.</p>
+            <div class="session-actions">
+              <button type="button" class="primary" data-session-next>Next exercise</button>
+            </div>
+          </div>
+        `;
+        return;
+      }
+
+      const set = exercise.sets[completedSets];
+      const timerActive = session.restEndsAt !== null;
+      exerciseCard.innerHTML = `
+        <div class="session-set">
+          <div class="session-set-count">Exercise ${session.exerciseIndex + 1} of ${session.exercises.length}</div>
+          <h2 class="session-exercise-name">${escapeHtml(exercise.name)}</h2>
+          <strong>Set ${completedSets + 1} of ${exercise.sets.length}</strong>
+          ${exercise.repInstruction ? `<div class="muted">Target: ${escapeHtml(exercise.repInstruction)} reps</div>` : ''}
+          ${timerActive ? `
+            <div>
+              <div class="muted">Resting</div>
+              <div class="session-timer" id="sessionTimer" aria-live="off"></div>
+              <button type="button" data-session-skip-rest>Skip rest</button>
+            </div>
+          ` : `
+            <div class="session-inputs">
+              <div>
+                <label for="sessionSetReps">Reps</label>
+                <input type="number" id="sessionSetReps" min="1" max="1000" value="${set.reps}" required />
+              </div>
+              <div>
+                <label for="sessionSetWeight">Weight (${exercise.unit}) · optional</label>
+                <input type="number" id="sessionSetWeight" min="0" step="any" value="${set.weight || ''}" placeholder="Bodyweight or empty" />
+              </div>
+            </div>
+            ${completedSets < exercise.sets.length - 1 ? `
+              <div>
+                <div class="muted" style="margin-bottom:6px;">Rest after this set</div>
+                <div class="session-rest-options">
+                  ${[30, 45, 60].map((seconds) => `
+                    <button type="button" class="rest-option${session.restDuration === seconds ? ' active' : ''}" data-rest-duration="${seconds}">
+                      ${seconds === 60 ? '1 min' : `${seconds} sec`}
+                    </button>
+                  `).join('')}
+                </div>
+              </div>
+            ` : ''}
+            <div class="session-actions">
+              <button type="button" class="primary" data-session-complete-set>Set complete</button>
+            </div>
+          `}
+        </div>
+      `;
+      if (timerActive) updateSessionTimer();
+    }
+
+    function updateSessionTimer() {
+      if (!workoutSession?.restEndsAt) return;
+      const remaining = Math.max(0, Math.ceil((workoutSession.restEndsAt - Date.now()) / 1000));
+      const timer = document.getElementById('sessionTimer');
+      if (timer) timer.textContent = `0:${String(remaining).padStart(2, '0')}`;
+      if (remaining === 0) {
+        clearInterval(workoutRestInterval);
+        workoutRestInterval = null;
+        workoutSession.restEndsAt = null;
+        renderActiveWorkout();
+      }
+    }
+
+    function completeGuidedSet() {
+      if (!workoutSession || workoutSession.restEndsAt) return;
+      const exercise = workoutSession.exercises[workoutSession.exerciseIndex];
+      const repsInput = document.getElementById('sessionSetReps');
+      const reps = Number(repsInput.value);
+      if (!Number.isInteger(reps) || reps < 1 || reps > 1000) {
+        repsInput.reportValidity();
+        return;
+      }
+      const weight = Number(document.getElementById('sessionSetWeight').value) || 0;
+      exercise.completedSets.push({ weight, reps });
+      if (exercise.completedSets.length < exercise.sets.length) {
+        workoutSession.restEndsAt = Date.now() + workoutSession.restDuration * 1000;
+        workoutRestInterval = setInterval(updateSessionTimer, 1000);
+      }
+      renderActiveWorkout();
+    }
+
+    function finishGuidedWorkout() {
+      if (!workoutSession) return;
+      const completed = workoutSession.exercises
+        .filter((exercise) => exercise.completedSets.length)
+        .map((exercise) => ({
+          id: `ex_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+          exercise: exercise.name,
+          unit: exercise.unit,
+          dropset: Boolean(exercise.dropset),
+          notes: '',
+          sets: exercise.completedSets
+        }));
+      if (completed.length) {
+        const existing = getEntriesForDate(workoutSession.date);
+        state.workoutsByDate[workoutSession.date] = [...existing, ...completed];
+        state.selectedDate = workoutSession.date;
+        saveState();
+      }
+      closeGuidedWorkout();
+    }
+
+    document.getElementById('startWorkoutBtn').addEventListener('click', () => {
+      if (workoutSession) {
+        showGuidedWorkout();
+        document.getElementById('workoutSourceOptions').classList.add('hidden');
+        document.getElementById('activeWorkoutScreen').classList.remove('hidden');
+        renderActiveWorkout();
+      } else {
+        startGuidedWorkout();
+      }
+    });
+
+    document.getElementById('exitWorkoutSetupBtn').addEventListener('click', closeGuidedWorkout);
+    document.getElementById('cancelWorkoutBtn').addEventListener('click', () => {
+      if (window.confirm('End this workout? Completed sets will not be saved.')) closeGuidedWorkout();
+    });
+
+    document.querySelectorAll('.workout-source-btn').forEach((button) => {
+      button.addEventListener('click', () => prepareWorkoutSetup(button.dataset.workoutSource));
+    });
+    document.getElementById('workoutPlanDay').addEventListener('change', renderPlanWorkoutPreview);
+    document.getElementById('beginWorkoutBtn').addEventListener('click', beginGuidedWorkout);
+    document.getElementById('manualExerciseForm').addEventListener('submit', (event) => {
+      event.preventDefault();
+      const name = document.getElementById('manualExerciseName').value.trim();
+      const sets = Number(document.getElementById('manualExerciseSets').value);
+      const reps = Number(document.getElementById('manualExerciseReps').value);
+      if (!name || !Number.isInteger(sets) || sets < 1 || sets > 20
+        || !Number.isInteger(reps) || reps < 1 || reps > 1000) return;
+      manualWorkoutExercises.push({
+        name: name.slice(0, 100),
+        unit: prefs.defaultUnit,
+        dropset: false,
+        sets: Array.from({ length: sets }, () => ({ weight: 0, reps })),
+        completedSets: []
+      });
+      event.currentTarget.reset();
+      document.getElementById('manualExerciseSets').value = 3;
+      document.getElementById('manualExerciseReps').value = 10;
+      renderManualWorkoutExercises();
+      document.getElementById('beginWorkoutBtn').classList.remove('hidden');
+    });
+
+    document.getElementById('manualExerciseList').addEventListener('click', (event) => {
+      const button = event.target.closest('[data-remove-manual-exercise]');
+      if (!button) return;
+      manualWorkoutExercises.splice(Number(button.dataset.removeManualExercise), 1);
+      renderManualWorkoutExercises();
+      document.getElementById('beginWorkoutBtn').classList.toggle('hidden', !manualWorkoutExercises.length);
+    });
+
+    document.getElementById('sessionExerciseCard').addEventListener('click', (event) => {
+      const button = event.target.closest('button');
+      if (!button || !workoutSession) return;
+      if (button.hasAttribute('data-session-complete-set')) {
+        completeGuidedSet();
+      } else if (button.hasAttribute('data-session-skip-rest')) {
+        clearInterval(workoutRestInterval);
+        workoutRestInterval = null;
+        workoutSession.restEndsAt = null;
+        renderActiveWorkout();
+      } else if (button.hasAttribute('data-session-next')) {
+        workoutSession.exerciseIndex++;
+        renderActiveWorkout();
+      } else if (button.dataset.restDuration) {
+        workoutSession.restDuration = Number(button.dataset.restDuration);
+        document.querySelectorAll('.rest-option').forEach((option) => {
+          option.classList.toggle('active', option === button);
+        });
+      }
+    });
+
+    document.getElementById('sessionExerciseCard').addEventListener('input', (event) => {
+      if (!workoutSession) return;
+      const exercise = workoutSession.exercises[workoutSession.exerciseIndex];
+      const set = exercise?.sets[exercise.completedSets.length];
+      if (!set) return;
+      if (event.target.id === 'sessionSetReps') set.reps = Number(event.target.value) || 0;
+      if (event.target.id === 'sessionSetWeight') set.weight = Number(event.target.value) || 0;
+    });
+
+    document.getElementById('saveWorkoutBtn').addEventListener('click', finishGuidedWorkout);
 
     document.getElementById('planGoal').addEventListener('change', (event) => {
       planState.goal = event.target.value;
