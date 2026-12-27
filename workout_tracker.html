@@ -241,6 +241,95 @@
       box-shadow: var(--shadow-card);
     }
 
+    .plan-options {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 16px;
+      margin: 14px 0;
+    }
+
+    .plan-option-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 14px;
+    }
+
+    .plan-option {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      margin: 0;
+      color: var(--text);
+    }
+
+    .plan-option input {
+      width: auto;
+      margin: 0;
+    }
+
+    .plan-day {
+      margin-bottom: 12px;
+      padding: 14px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-control);
+    }
+
+    .plan-day-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .plan-day-header input {
+      max-width: 220px;
+      font-weight: 700;
+    }
+
+    .plan-exercise-row {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 76px minmax(82px, 110px) auto;
+      gap: 8px;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+
+    .plan-exercise-labels {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 76px minmax(82px, 110px) auto;
+      gap: 8px;
+      margin-bottom: 5px;
+      font-size: 0.76rem;
+    }
+
+    .plan-exercise-row input {
+      min-width: 0;
+    }
+
+    .plan-add-row {
+      display: flex;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
+    .plan-add-row input {
+      min-width: 0;
+      flex: 1;
+    }
+
+    @media (max-width: 520px) {
+      .plan-exercise-row {
+        grid-template-columns: minmax(0, 1fr) 62px 80px auto;
+        gap: 5px;
+      }
+      .plan-exercise-row input {
+        padding: 8px 6px;
+      }
+    }
+
     body.compact-mode .workout-item {
       padding: 9px 11px;
       margin-bottom: 7px;
@@ -543,6 +632,7 @@
       <button type="button" class="tab-btn active" data-tab="log">Log</button>
       <button type="button" class="tab-btn" data-tab="progress">Progress</button>
       <button type="button" class="tab-btn" data-tab="history">History</button>
+      <button type="button" class="tab-btn" data-tab="plan">Workout Plan</button>
     </div>
 
     <section id="tab-log">
@@ -661,6 +751,40 @@
         <div id="historyList"></div>
       </div>
     </section>
+
+    <section id="tab-plan" class="hidden">
+      <div class="card">
+        <h2 style="margin-top:0;font-size:1.15rem;">Build your weekly plan</h2>
+        <p class="muted">Choose the equipment you can use and your main goal. You can edit every day and exercise after the plan is built.</p>
+        <div class="plan-options">
+          <div>
+            <label>Equipment you have access to</label>
+            <div class="plan-option-group">
+              <label class="plan-option"><input type="checkbox" data-plan-equipment="weights" /> Weights</label>
+              <label class="plan-option"><input type="checkbox" data-plan-equipment="pullupBar" /> Pull-up bar</label>
+              <label class="plan-option"><input type="checkbox" data-plan-equipment="machines" /> Machines</label>
+            </div>
+          </div>
+          <div>
+            <label for="planGoal">What do you want to work on?</label>
+            <select id="planGoal">
+              <option value="muscle">Building muscle mass</option>
+              <option value="strength">Becoming stronger</option>
+              <option value="endurance">Building endurance</option>
+            </select>
+          </div>
+        </div>
+        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+          <button type="button" class="primary" id="buildPlanBtn">Build weekly plan</button>
+          <span id="planSaveStatus" class="muted" aria-live="polite"></span>
+        </div>
+      </div>
+      <div class="card">
+        <h2 style="margin-top:0;font-size:1.15rem;">Your weekly plan</h2>
+        <p class="muted">Sets and rep ranges are starting suggestions. Adjust the exercises and workload to suit you.</p>
+        <div id="weeklyPlan"></div>
+      </div>
+    </section>
   </div>
 
   <!-- Customization Drawer -->
@@ -733,6 +857,7 @@
     const STORAGE_KEY = 'pulselog_workouts_v1';
     const THEME_KEY = 'pulselog_theme_v1';
     const PREFS_KEY = 'pulselog_prefs_v1';
+    const PLAN_KEY = 'pulselog_weekly_plan_v1';
 
     const THEMES = [
       { id: 'dark', label: 'Slate Dark', metaColor: '#0b1120', chartLine: '#3b82f6', chartFill: 'rgba(59, 130, 246, 0.2)' },
@@ -748,6 +873,67 @@
       showTargets: true,
       defaultUnit: 'lbs',
       incrementStep: 5
+    };
+
+    const PLAN_GOALS = ['muscle', 'strength', 'endurance'];
+    const PLAN_EQUIPMENT = ['weights', 'pullupBar', 'machines'];
+    const PLAN_EXERCISES = {
+      chest: [
+        { name: 'Bench press', equipment: ['weights'] },
+        { name: 'Incline dumbbell press', equipment: ['weights'] },
+        { name: 'Chest press', equipment: ['machines'] },
+        { name: 'Push-ups', equipment: [] }
+      ],
+      back: [
+        { name: 'Bent-over row', equipment: ['weights'] },
+        { name: 'Lat pulldown', equipment: ['machines'] },
+        { name: 'Seated row', equipment: ['machines'] },
+        { name: 'Pull-ups', equipment: ['pullupBar'] },
+        { name: 'Superman hold', equipment: [] }
+      ],
+      shoulders: [
+        { name: 'Overhead press', equipment: ['weights'] },
+        { name: 'Lateral raise', equipment: ['weights'] },
+        { name: 'Shoulder press', equipment: ['machines'] },
+        { name: 'Pike push-ups', equipment: [] }
+      ],
+      biceps: [
+        { name: 'Dumbbell curl', equipment: ['weights'] },
+        { name: 'Biceps curl', equipment: ['machines'] },
+        { name: 'Chin-ups', equipment: ['pullupBar'] },
+        { name: 'Self-resisted curl', equipment: [] }
+      ],
+      triceps: [
+        { name: 'Overhead triceps extension', equipment: ['weights'] },
+        { name: 'Triceps pressdown', equipment: ['machines'] },
+        { name: 'Close-grip push-ups', equipment: [] }
+      ],
+      quads: [
+        { name: 'Goblet squat', equipment: ['weights'] },
+        { name: 'Split squat', equipment: ['weights'] },
+        { name: 'Leg press', equipment: ['machines'] },
+        { name: 'Leg extension', equipment: ['machines'] },
+        { name: 'Reverse lunge', equipment: [] },
+        { name: 'Bodyweight squat', equipment: [] }
+      ],
+      hamstrings: [
+        { name: 'Romanian deadlift', equipment: ['weights'] },
+        { name: 'Leg curl', equipment: ['machines'] },
+        { name: 'Hamstring walkout', equipment: [] }
+      ],
+      glutes: [
+        { name: 'Hip thrust', equipment: ['weights'] },
+        { name: 'Deadlift', equipment: ['weights'] },
+        { name: 'Glute kickback', equipment: ['machines'] },
+        { name: 'Glute bridge', equipment: [] }
+      ],
+      core: [
+        { name: 'Weighted crunch', equipment: ['weights'] },
+        { name: 'Machine crunch', equipment: ['machines'] },
+        { name: 'Hanging knee raise', equipment: ['pullupBar'] },
+        { name: 'Plank', equipment: [] },
+        { name: 'Dead bug', equipment: [] }
+      ]
     };
 
     function loadTheme() {
@@ -781,6 +967,7 @@
     let currentTheme = loadTheme();
     let prefs = loadPrefs();
     let state = loadState();
+    let planState = loadPlanState();
     let editingId = null;
     let chartInstance = null;
 
@@ -890,6 +1077,50 @@
         document.getElementById('saveStatus').textContent = `Auto-saved · ${stamp}`;
       } catch (err) {
         document.getElementById('saveStatus').textContent = 'Save warning';
+      }
+    }
+
+    function normalizePlanState(parsed) {
+      const defaultPlan = { goal: 'muscle', equipment: ['weights'], days: [] };
+      if (!parsed || typeof parsed !== 'object') return defaultPlan;
+      return {
+        goal: PLAN_GOALS.includes(parsed.goal) ? parsed.goal : defaultPlan.goal,
+        equipment: Array.isArray(parsed.equipment)
+          ? parsed.equipment.filter((item) => PLAN_EQUIPMENT.includes(item))
+          : defaultPlan.equipment,
+        days: Array.isArray(parsed.days) ? parsed.days
+          .filter((day) => day && typeof day === 'object')
+          .map((day) => ({
+            name: String(day.name || 'Workout').slice(0, 60),
+            focus: String(day.focus || '').slice(0, 80),
+            exercises: Array.isArray(day.exercises) ? day.exercises
+              .filter((exercise) => exercise && typeof exercise === 'object')
+              .map((exercise) => ({
+                name: String(exercise.name || 'Exercise').slice(0, 100),
+                sets: Math.min(10, Math.max(1, Number(exercise.sets) || 3)),
+                reps: String(exercise.reps || '8-12').slice(0, 16)
+              })) : []
+          })) : []
+      };
+    }
+
+    function loadPlanState() {
+      try {
+        const raw = localStorage.getItem(PLAN_KEY);
+        return raw ? normalizePlanState(JSON.parse(raw)) : normalizePlanState(null);
+      } catch (err) {
+        console.warn('Could not load saved workout plan:', err);
+        return normalizePlanState(null);
+      }
+    }
+
+    function savePlanState(message = 'Plan saved') {
+      try {
+        localStorage.setItem(PLAN_KEY, JSON.stringify(planState));
+        document.getElementById('planSaveStatus').textContent = message;
+      } catch (err) {
+        console.warn('Could not save workout plan:', err);
+        document.getElementById('planSaveStatus').textContent = 'Save warning';
       }
     }
 
@@ -1226,6 +1457,143 @@
       });
     }
 
+    function buildWeeklyPlan(goal, equipment) {
+      const prescription = {
+        muscle: { sets: 3, reps: '8-12' },
+        strength: { sets: 4, reps: '4-6' },
+        endurance: { sets: 3, reps: '12-20' }
+      }[goal];
+      const week = [
+        { name: 'Monday', focus: 'Upper body A', groups: ['chest', 'back', 'chest', 'back', 'shoulders'] },
+        { name: 'Tuesday', focus: 'Lower body A', groups: ['quads', 'hamstrings', 'glutes', 'quads', 'core'] },
+        { name: 'Wednesday', focus: 'Recovery', groups: [] },
+        { name: 'Thursday', focus: 'Upper body B', groups: ['back', 'chest', 'shoulders', 'biceps', 'triceps'] },
+        { name: 'Friday', focus: 'Lower body B', groups: ['glutes', 'quads', 'hamstrings', 'glutes', 'core'] },
+        { name: 'Saturday', focus: 'Recovery', groups: [] },
+        { name: 'Sunday', focus: 'Recovery', groups: [] }
+      ];
+      const useCounts = {};
+
+      return week.map((day) => ({
+        name: day.name,
+        focus: day.focus,
+        exercises: day.groups.map((group) => {
+          const options = PLAN_EXERCISES[group].filter((exercise) =>
+            exercise.equipment.every((item) => equipment.includes(item))
+          );
+          const useIndex = useCounts[group] || 0;
+          useCounts[group] = useIndex + 1;
+          const selected = options[useIndex % options.length];
+          return { name: selected.name, ...prescription };
+        })
+      }));
+    }
+
+    function renderWeeklyPlan() {
+      const container = document.getElementById('weeklyPlan');
+      if (!planState.days.length) {
+        container.innerHTML = '<p class="muted">Choose your equipment and goal, then build a plan to get started.</p>';
+        return;
+      }
+
+      container.innerHTML = planState.days.map((day, dayIndex) => `
+        <div class="plan-day" data-plan-day-index="${dayIndex}">
+          <div class="plan-day-header">
+            <input type="text" aria-label="Day name" value="${escapeHtml(day.name)}" data-plan-day-field="name" data-plan-day-index="${dayIndex}" maxlength="60" />
+            <span class="muted">${escapeHtml(day.focus || 'Custom workout')}</span>
+          </div>
+          ${day.exercises.length ? '<div class="plan-exercise-labels muted" aria-hidden="true"><span>Exercise</span><span>Sets</span><span>Reps</span><span></span></div>' : ''}
+          ${day.exercises.length ? day.exercises.map((exercise, exerciseIndex) => `
+            <div class="plan-exercise-row">
+              <input type="text" aria-label="Exercise" value="${escapeHtml(exercise.name)}" data-plan-field="name" data-plan-day-index="${dayIndex}" data-plan-exercise-index="${exerciseIndex}" maxlength="100" />
+              <input type="number" aria-label="Sets" value="${exercise.sets}" min="1" max="10" data-plan-field="sets" data-plan-day-index="${dayIndex}" data-plan-exercise-index="${exerciseIndex}" />
+              <input type="text" aria-label="Reps" value="${escapeHtml(exercise.reps)}" data-plan-field="reps" data-plan-day-index="${dayIndex}" data-plan-exercise-index="${exerciseIndex}" maxlength="16" />
+              <button type="button" class="danger" data-plan-action="remove" data-plan-day-index="${dayIndex}" data-plan-exercise-index="${exerciseIndex}" aria-label="Remove exercise">Remove</button>
+            </div>
+          `).join('') : '<p class="muted">Rest day. Add an exercise if you would like to change it.</p>'}
+          <div class="plan-add-row">
+            <input type="text" placeholder="Add an exercise" aria-label="Add an exercise" data-plan-add-input="${dayIndex}" maxlength="100" />
+            <button type="button" data-plan-action="add" data-plan-day-index="${dayIndex}">Add</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function renderPlanTab() {
+      document.getElementById('planGoal').value = planState.goal;
+      document.querySelectorAll('[data-plan-equipment]').forEach((checkbox) => {
+        checkbox.checked = planState.equipment.includes(checkbox.dataset.planEquipment);
+      });
+      renderWeeklyPlan();
+    }
+
+    document.getElementById('planGoal').addEventListener('change', (event) => {
+      planState.goal = event.target.value;
+      savePlanState('Goal saved. Build again to update the plan.');
+    });
+
+    document.querySelectorAll('[data-plan-equipment]').forEach((checkbox) => {
+      checkbox.addEventListener('change', () => {
+        planState.equipment = Array.from(document.querySelectorAll('[data-plan-equipment]'))
+          .filter((item) => item.checked)
+          .map((item) => item.dataset.planEquipment);
+        savePlanState('Equipment saved. Build again to update the plan.');
+      });
+    });
+
+    document.getElementById('buildPlanBtn').addEventListener('click', () => {
+      planState.goal = document.getElementById('planGoal').value;
+      planState.equipment = Array.from(document.querySelectorAll('[data-plan-equipment]'))
+        .filter((checkbox) => checkbox.checked)
+        .map((checkbox) => checkbox.dataset.planEquipment);
+      planState.days = buildWeeklyPlan(planState.goal, planState.equipment);
+      renderWeeklyPlan();
+      savePlanState('Plan built and saved');
+    });
+
+    document.getElementById('weeklyPlan').addEventListener('input', (event) => {
+      const field = event.target.dataset.planField || event.target.dataset.planDayField;
+      if (!field) return;
+      const dayIndex = Number(event.target.dataset.planDayIndex);
+      const day = planState.days[dayIndex];
+      if (!day) return;
+
+      if (event.target.dataset.planDayField) {
+        day.name = event.target.value.slice(0, 60);
+      } else {
+        const exercise = day.exercises[Number(event.target.dataset.planExerciseIndex)];
+        if (!exercise) return;
+        if (field === 'sets') {
+          exercise.sets = Math.min(10, Math.max(1, Number(event.target.value) || 1));
+        } else {
+          exercise[field] = event.target.value.slice(0, field === 'name' ? 100 : 16);
+        }
+      }
+      savePlanState();
+    });
+
+    document.getElementById('weeklyPlan').addEventListener('click', (event) => {
+      const button = event.target.closest('[data-plan-action]');
+      if (!button) return;
+      const dayIndex = Number(button.dataset.planDayIndex);
+      const day = planState.days[dayIndex];
+      if (!day) return;
+
+      if (button.dataset.planAction === 'remove') {
+        day.exercises.splice(Number(button.dataset.planExerciseIndex), 1);
+      } else {
+        const input = document.querySelector(`[data-plan-add-input="${dayIndex}"]`);
+        const name = input.value.trim();
+        if (!name) {
+          input.focus();
+          return;
+        }
+        day.exercises.push({ name: name.slice(0, 100), sets: 3, reps: '8-12' });
+      }
+      renderWeeklyPlan();
+      savePlanState();
+    });
+
     function switchTab(tabName) {
       document.querySelectorAll('.tab-btn').forEach((btn) => {
         btn.classList.toggle('active', btn.dataset.tab === tabName);
@@ -1233,9 +1601,11 @@
       document.getElementById('tab-log').classList.toggle('hidden', tabName !== 'log');
       document.getElementById('tab-progress').classList.toggle('hidden', tabName !== 'progress');
       document.getElementById('tab-history').classList.toggle('hidden', tabName !== 'history');
+      document.getElementById('tab-plan').classList.toggle('hidden', tabName !== 'plan');
 
       if (tabName === 'progress') renderProgressTab();
       if (tabName === 'history') renderHistoryTab();
+      if (tabName === 'plan') renderPlanTab();
     }
 
     document.querySelectorAll('.tab-btn').forEach((btn) => {
@@ -1323,7 +1693,8 @@
     document.getElementById('progressExerciseSelect').addEventListener('change', renderProgressTab);
 
     document.getElementById('exportBtn').addEventListener('click', () => {
-      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const backup = { ...state, workoutPlan: planState };
+      const blob = new Blob([JSON.stringify(backup, null, 2)], { type: 'application/json' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
@@ -1348,6 +1719,11 @@
               selectedDate: imported.selectedDate || state.selectedDate,
               workoutsByDate: imported.workoutsByDate
             };
+            if (imported.workoutPlan && typeof imported.workoutPlan === 'object') {
+              planState = normalizePlanState(imported.workoutPlan);
+              savePlanState('Plan imported and saved');
+              renderPlanTab();
+            }
             saveState();
             renderLogTab();
             renderProgressTab();
@@ -1443,6 +1819,7 @@
     applyThemeAndPrefs(false);
     renderSetInputs([{ weight: '', reps: '' }]);
     renderLogTab();
+    renderPlanTab();
   </script>
 </body>
 </html>
