@@ -1,0 +1,943 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0f172a" />
+  <title>PulseLog — Workout Tracker</title>
+  <link rel="manifest" href="./manifest.json" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --surface-2: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #3b82f6;
+      --accent-hover: #2563eb;
+      --border: #475569;
+      --success: #22c55e;
+      --danger: #ef4444;
+      --dropset: #f59e0b;
+    }
+    body.light {
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --surface-2: #e2e8f0;
+      --text: #0f172a;
+      --muted: #475569;
+      --accent: #2563eb;
+      --accent-hover: #1d4ed8;
+      --border: #cbd5e1;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    .container {
+      max-width: 860px;
+      margin: 0 auto;
+      padding: 16px;
+    }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .brand h1 {
+      margin: 0;
+      font-size: 1.5rem;
+    }
+    .save-status {
+      font-size: 0.8rem;
+      color: var(--success);
+      background: rgba(34, 197, 94, 0.14);
+      padding: 3px 8px;
+      border-radius: 999px;
+    }
+    .header-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    button, input, select, textarea {
+      font-family: inherit;
+      font-size: 0.95rem;
+    }
+    button {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 12px;
+      cursor: pointer;
+    }
+    button:hover { background: var(--border); }
+    button.primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+      font-weight: 600;
+    }
+    button.primary:hover { background: var(--accent-hover); }
+    button.danger {
+      background: rgba(239, 68, 68, 0.15);
+      border-color: var(--danger);
+      color: #fca5a5;
+    }
+    body.light button.danger { color: #b91c1c; }
+    .tabs {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+    .tab-btn.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+      font-weight: 600;
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      margin-bottom: 16px;
+    }
+    .date-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .summary-strip {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .stat-box {
+      background: var(--surface-2);
+      border-radius: 8px;
+      padding: 10px 12px;
+    }
+    .stat-label { font-size: 0.78rem; color: var(--muted); }
+    .stat-value { font-size: 1.25rem; font-weight: 700; }
+    .form-row {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 10px;
+      margin-bottom: 12px;
+      align-items: end;
+    }
+    @media (max-width: 640px) {
+      .form-row { grid-template-columns: 1fr; }
+      .summary-strip { grid-template-columns: 1fr; }
+    }
+    label {
+      display: block;
+      font-size: 0.85rem;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+    input[type="text"], input[type="number"], input[type="date"], select, textarea {
+      width: 100%;
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+    }
+    .toggle-group {
+      display: flex;
+      gap: 12px;
+      align-items: center;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+    .set-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .set-row {
+      display: grid;
+      grid-template-columns: 72px 1fr 1fr auto;
+      gap: 8px;
+      align-items: center;
+      background: var(--surface-2);
+      padding: 8px 10px;
+      border-radius: 8px;
+    }
+    .set-label { font-weight: 600; font-size: 0.88rem; }
+    .workout-item {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      margin-bottom: 10px;
+      background: var(--bg);
+    }
+    .workout-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+    .badge-dropset {
+      background: rgba(245, 158, 11, 0.2);
+      color: var(--dropset);
+      border: 1px solid var(--dropset);
+      font-size: 0.75rem;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+      margin-left: 8px;
+    }
+    .chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 6px;
+    }
+    .chip {
+      background: var(--surface-2);
+      font-size: 0.82rem;
+      padding: 3px 8px;
+      border-radius: 6px;
+    }
+    .target-banner {
+      background: rgba(59, 130, 246, 0.12);
+      border: 1px solid var(--accent);
+      border-radius: 10px;
+      padding: 12px;
+      margin-bottom: 14px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 12px;
+    }
+    th, td {
+      text-align: left;
+      padding: 8px;
+      border-bottom: 1px solid var(--border);
+      font-size: 0.88rem;
+    }
+    .history-date-btn {
+      display: flex;
+      justify-content: space-between;
+      width: 100%;
+      text-align: left;
+      margin-bottom: 8px;
+    }
+    .muted { color: var(--muted); font-size: 0.9rem; }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="brand">
+        <h1>PulseLog</h1>
+        <span id="saveStatus" class="save-status">Auto-saved</span>
+      </div>
+      <div class="header-actions">
+        <button type="button" id="exportBtn">Export JSON</button>
+        <button type="button" id="importBtn">Import JSON</button>
+        <input type="file" id="importFile" accept=".json,application/json" class="hidden" />
+        <button type="button" id="themeBtn">Theme</button>
+      </div>
+    </header>
+
+    <div class="tabs">
+      <button type="button" class="tab-btn active" data-tab="log">Log</button>
+      <button type="button" class="tab-btn" data-tab="progress">Progress</button>
+      <button type="button" class="tab-btn" data-tab="history">History</button>
+    </div>
+
+    <section id="tab-log">
+      <div class="card">
+        <div class="date-bar">
+          <button type="button" id="prevDayBtn">&larr; Prev</button>
+          <input type="date" id="workoutDate" />
+          <button type="button" id="nextDayBtn">Next &rarr;</button>
+          <button type="button" id="todayBtn">Today</button>
+        </div>
+
+        <div class="summary-strip">
+          <div class="stat-box">
+            <div class="stat-label">Exercises</div>
+            <div class="stat-value" id="statExercises">0</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">Total Sets</div>
+            <div class="stat-value" id="statSets">0</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">Dropsets</div>
+            <div class="stat-value" id="statDropsets">0</div>
+          </div>
+        </div>
+
+        <div id="lastWeekTarget" class="target-banner hidden"></div>
+      </div>
+
+      <div class="card">
+        <h2 id="formTitle" style="margin-top:0;font-size:1.15rem;">Log Exercise</h2>
+        <form id="workoutForm">
+          <div class="form-row">
+            <div>
+              <label for="exerciseInput">Exercise Name</label>
+              <input type="text" id="exerciseInput" list="exerciseSuggestions" placeholder="e.g., Bench Press" required />
+              <datalist id="exerciseSuggestions"></datalist>
+            </div>
+            <div>
+              <label for="unitSelect">Unit</label>
+              <select id="unitSelect">
+                <option value="lbs">lbs</option>
+                <option value="kg">kg</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="toggle-group">
+            <label style="margin:0;display:inline-flex;align-items:center;gap:6px;color:var(--text);">
+              <input type="checkbox" id="dropsetCheck" />
+              Dropset
+            </label>
+            <button type="button" id="addSetBtn">+ Add Set</button>
+            <button type="button" id="applyFirstSetBtn">Apply Set 1 to All</button>
+          </div>
+
+          <div id="setsContainer" class="set-list"></div>
+
+          <div style="margin-bottom:12px;">
+            <label for="notesInput">Notes (optional)</label>
+            <input type="text" id="notesInput" placeholder="e.g., Felt strong on final set" />
+          </div>
+
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button type="submit" class="primary" id="saveEntryBtn">Save Exercise</button>
+            <button type="button" id="cancelEditBtn" class="hidden">Cancel Edit</button>
+          </div>
+        </form>
+      </div>
+
+      <div class="card">
+        <h2 style="margin-top:0;font-size:1.15rem;">Logged Exercises</h2>
+        <div id="workoutList"></div>
+      </div>
+    </section>
+
+    <section id="tab-progress" class="hidden">
+      <div class="card">
+        <label for="progressExerciseSelect">Select Exercise</label>
+        <select id="progressExerciseSelect"></select>
+
+        <div class="summary-strip" style="margin-top:12px;">
+          <div class="stat-box">
+            <div class="stat-label">Starting Top Weight</div>
+            <div class="stat-value" id="progStart">-</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">Current / Best Top Weight</div>
+            <div class="stat-value" id="progBest">-</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">Change</div>
+            <div class="stat-value" id="progChange">-</div>
+          </div>
+        </div>
+
+        <canvas id="progressChart" height="120"></canvas>
+
+        <table>
+          <thead>
+            <tr>
+              <th>Date</th>
+              <th>Top Weight</th>
+              <th>Set Breakdown</th>
+              <th>Notes</th>
+            </tr>
+          </thead>
+          <tbody id="progressTableBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="tab-history" class="hidden">
+      <div class="card">
+        <h2 style="margin-top:0;font-size:1.15rem;">Workout History</h2>
+        <div id="historyList"></div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'pulselog_workouts_v1';
+    const THEME_KEY = 'pulselog_theme_v1';
+
+    let state = loadState();
+    let editingId = null;
+    let chartInstance = null;
+
+    function todayISO() {
+      const now = new Date();
+      const offset = now.getTimezoneOffset();
+      const local = new Date(now.getTime() - offset * 60000);
+      return local.toISOString().slice(0, 10);
+    }
+
+    function shiftISO(isoDate, days) {
+      const [y, m, d] = isoDate.split('-').map(Number);
+      const dt = new Date(Date.UTC(y, m - 1, d + days));
+      return dt.toISOString().slice(0, 10);
+    }
+
+    function formatWeekday(isoDate) {
+      const [y, m, d] = isoDate.split('-').map(Number);
+      const dt = new Date(Date.UTC(y, m - 1, d));
+      return dt.toLocaleDateString(undefined, { weekday: 'long', timeZone: 'UTC' });
+    }
+
+    function normalizeSets(entry) {
+      if (Array.isArray(entry.sets) && entry.sets.length > 0) {
+        return entry.sets.map((s) => ({
+          weight: Number(s.weight) || 0,
+          reps: Number(s.reps) || 0
+        }));
+      }
+      const count = Math.max(1, Number(entry.numSets) || 1);
+      const w = Number(entry.weight) || 0;
+      const r = Number(entry.reps) || 0;
+      return Array.from({ length: count }, () => ({ weight: w, reps: r }));
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && typeof parsed === 'object') {
+            return {
+              selectedDate: parsed.selectedDate || todayISO(),
+              workoutsByDate: parsed.workoutsByDate || {}
+            };
+          }
+        }
+      } catch (err) {
+        console.warn('Could not load saved workouts:', err);
+      }
+      return {
+        selectedDate: todayISO(),
+        workoutsByDate: {}
+      };
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        const stamp = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        document.getElementById('saveStatus').textContent = `Auto-saved · ${stamp}`;
+      } catch (err) {
+        document.getElementById('saveStatus').textContent = 'Save warning';
+      }
+    }
+
+    function getEntriesForDate(isoDate) {
+      const list = state.workoutsByDate[isoDate] || [];
+      return list.map((item) => ({
+        ...item,
+        unit: item.unit === 'kg' ? 'kg' : 'lbs',
+        dropset: Boolean(item.dropset),
+        notes: item.notes || '',
+        sets: normalizeSets(item)
+      }));
+    }
+
+    function renderSetInputs(setsData = [{ weight: '', reps: '' }]) {
+      const container = document.getElementById('setsContainer');
+      container.innerHTML = '';
+      setsData.forEach((s, idx) => {
+        const row = document.createElement('div');
+        row.className = 'set-row';
+        row.innerHTML = `
+          <span class="set-label">Set ${idx + 1}</span>
+          <input type="number" step="any" min="0" class="set-weight" placeholder="Weight" value="${s.weight ?? ''}" />
+          <input type="number" step="1" min="0" class="set-reps" placeholder="Reps" value="${s.reps ?? ''}" />
+          <button type="button" class="remove-set-btn" title="Remove set">&times;</button>
+        `;
+        row.querySelector('.remove-set-btn').addEventListener('click', () => {
+          const current = readSetInputs();
+          if (current.length <= 1) return;
+          current.splice(idx, 1);
+          renderSetInputs(current);
+        });
+        container.appendChild(row);
+      });
+    }
+
+    function readSetInputs() {
+      const rows = Array.from(document.querySelectorAll('#setsContainer .set-row'));
+      return rows.map((row) => ({
+        weight: parseFloat(row.querySelector('.set-weight').value) || 0,
+        reps: parseInt(row.querySelector('.set-reps').value, 10) || 0
+      }));
+    }
+
+    function updateSuggestions() {
+      const names = new Set();
+      Object.values(state.workoutsByDate).forEach((entries) => {
+        (entries || []).forEach((e) => {
+          if (e.exercise) names.add(e.exercise.trim());
+        });
+      });
+      const dl = document.getElementById('exerciseSuggestions');
+      dl.innerHTML = '';
+      Array.from(names).sort().forEach((name) => {
+        const opt = document.createElement('option');
+        opt.value = name;
+        dl.appendChild(opt);
+      });
+    }
+
+    function renderLastWeekTarget() {
+      const box = document.getElementById('lastWeekTarget');
+      const prevWeekDate = shiftISO(state.selectedDate, -7);
+      const prevEntries = getEntriesForDate(prevWeekDate);
+      if (!prevEntries.length) {
+        box.classList.add('hidden');
+        box.innerHTML = '';
+        return;
+      }
+
+      const weekday = formatWeekday(state.selectedDate);
+      const itemsHtml = prevEntries.map((item, i) => {
+        const step = item.unit === 'kg' ? 2.5 : 5;
+        const suggestedSets = item.sets.map((s) => ({
+          weight: Number((s.weight + step).toFixed(2)),
+          reps: s.reps
+        }));
+        const summary = suggestedSets.map((s, idx) => `Set ${idx + 1}: ${s.weight} ${item.unit} × ${s.reps}`).join(' | ');
+        return `
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-top:8px;">
+            <div>
+              <strong>${escapeHtml(item.exercise)}</strong>${item.dropset ? ' (Dropset)' : ''}
+              <div class="muted">Last ${weekday} (${prevWeekDate}): ${item.sets.map((s, idx) => `S${idx + 1}: ${s.weight}×${s.reps}`).join(', ')}</div>
+              <div>Target: ${summary}</div>
+            </div>
+            <button type="button" class="use-target-btn" data-index="${i}">Use Target</button>
+          </div>
+        `;
+      }).join('');
+
+      box.innerHTML = `<strong>Targets from Last ${weekday}</strong>${itemsHtml}`;
+      box.classList.remove('hidden');
+
+      box.querySelectorAll('.use-target-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const idx = Number(btn.dataset.index);
+          const src = prevEntries[idx];
+          const step = src.unit === 'kg' ? 2.5 : 5;
+          editingId = null;
+          document.getElementById('formTitle').textContent = 'Log Exercise';
+          document.getElementById('saveEntryBtn').textContent = 'Save Exercise';
+          document.getElementById('cancelEditBtn').classList.add('hidden');
+          document.getElementById('exerciseInput').value = src.exercise;
+          document.getElementById('unitSelect').value = src.unit;
+          document.getElementById('dropsetCheck').checked = src.dropset;
+          document.getElementById('notesInput').value = src.notes;
+          renderSetInputs(src.sets.map((s) => ({
+            weight: Number((s.weight + step).toFixed(2)),
+            reps: s.reps
+          })));
+        });
+      });
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function renderLogTab() {
+      document.getElementById('workoutDate').value = state.selectedDate;
+      const entries = getEntriesForDate(state.selectedDate);
+      const totalSets = entries.reduce((sum, e) => sum + e.sets.length, 0);
+      const totalDropsets = entries.filter((e) => e.dropset).length;
+
+      document.getElementById('statExercises').textContent = entries.length;
+      document.getElementById('statSets').textContent = totalSets;
+      document.getElementById('statDropsets').textContent = totalDropsets;
+
+      renderLastWeekTarget();
+      updateSuggestions();
+
+      const listEl = document.getElementById('workoutList');
+      if (!entries.length) {
+        listEl.innerHTML = '<p class="muted">No exercises logged for this day yet.</p>';
+        return;
+      }
+
+      listEl.innerHTML = entries.map((entry) => {
+        const chips = entry.sets
+          .map((s, i) => `<span class="chip">Set ${i + 1}: ${s.weight} ${entry.unit} &times; ${s.reps}</span>`)
+          .join('');
+        return `
+          <div class="workout-item">
+            <div class="workout-header">
+              <div>
+                <strong>${escapeHtml(entry.exercise)}</strong>
+                ${entry.dropset ? '<span class="badge-dropset">DROPSET</span>' : ''}
+              </div>
+              <div style="display:flex;gap:6px;">
+                <button type="button" class="edit-entry-btn" data-id="${entry.id}">Edit</button>
+                <button type="button" class="danger delete-entry-btn" data-id="${entry.id}">Delete</button>
+              </div>
+            </div>
+            <div class="chips">${chips}</div>
+            ${entry.notes ? `<div class="muted" style="margin-top:6px;">${escapeHtml(entry.notes)}</div>` : ''}
+          </div>
+        `;
+      }).join('');
+
+      listEl.querySelectorAll('.edit-entry-btn').forEach((btn) => {
+        btn.addEventListener('click', () => startEdit(btn.dataset.id));
+      });
+      listEl.querySelectorAll('.delete-entry-btn').forEach((btn) => {
+        btn.addEventListener('click', () => deleteEntry(btn.dataset.id));
+      });
+    }
+
+    function startEdit(id) {
+      const entries = getEntriesForDate(state.selectedDate);
+      const target = entries.find((e) => e.id === id);
+      if (!target) return;
+      editingId = target.id;
+      document.getElementById('formTitle').textContent = 'Edit Exercise';
+      document.getElementById('saveEntryBtn').textContent = 'Update Exercise';
+      document.getElementById('cancelEditBtn').classList.remove('hidden');
+      document.getElementById('exerciseInput').value = target.exercise;
+      document.getElementById('unitSelect').value = target.unit;
+      document.getElementById('dropsetCheck').checked = target.dropset;
+      document.getElementById('notesInput').value = target.notes;
+      renderSetInputs(target.sets);
+    }
+
+    function resetForm() {
+      editingId = null;
+      document.getElementById('formTitle').textContent = 'Log Exercise';
+      document.getElementById('saveEntryBtn').textContent = 'Save Exercise';
+      document.getElementById('cancelEditBtn').classList.add('hidden');
+      document.getElementById('workoutForm').reset();
+      document.getElementById('unitSelect').value = 'lbs';
+      renderSetInputs([{ weight: '', reps: '' }]);
+    }
+
+    function deleteEntry(id) {
+      const current = getEntriesForDate(state.selectedDate).filter((e) => e.id !== id);
+      if (current.length) {
+        state.workoutsByDate[state.selectedDate] = current;
+      } else {
+        delete state.workoutsByDate[state.selectedDate];
+      }
+      if (editingId === id) resetForm();
+      saveState();
+      renderLogTab();
+    }
+
+    function renderProgressTab() {
+      const dates = Object.keys(state.workoutsByDate).sort();
+      const exerciseMap = new Map();
+
+      dates.forEach((date) => {
+        getEntriesForDate(date).forEach((entry) => {
+          const name = entry.exercise.trim();
+          if (!name) return;
+          const topWeight = Math.max(...entry.sets.map((s) => s.weight), 0);
+          if (!exerciseMap.has(name)) exerciseMap.set(name, []);
+          exerciseMap.get(name).push({
+            date,
+            topWeight,
+            unit: entry.unit,
+            sets: entry.sets,
+            notes: entry.notes
+          });
+        });
+      });
+
+      const select = document.getElementById('progressExerciseSelect');
+      const prevSelected = select.value;
+      const names = Array.from(exerciseMap.keys()).sort();
+      select.innerHTML = names.length
+        ? names.map((n) => `<option value="${escapeHtml(n)}">${escapeHtml(n)}</option>`).join('')
+        : '<option value="">No exercises logged yet</option>';
+
+      if (prevSelected && exerciseMap.has(prevSelected)) {
+        select.value = prevSelected;
+      }
+
+      const chosen = select.value;
+      const rows = chosen ? exerciseMap.get(chosen) : [];
+      const tbody = document.getElementById('progressTableBody');
+
+      if (!rows.length) {
+        document.getElementById('progStart').textContent = '-';
+        document.getElementById('progBest').textContent = '-';
+        document.getElementById('progChange').textContent = '-';
+        tbody.innerHTML = '<tr><td colspan="4" class="muted">Log sessions to view progress.</td></tr>';
+        if (chartInstance) {
+          chartInstance.destroy();
+          chartInstance = null;
+        }
+        return;
+      }
+
+      const unit = rows[rows.length - 1].unit;
+      const startW = rows[0].topWeight;
+      const bestW = Math.max(...rows.map((r) => r.topWeight));
+      const latestW = rows[rows.length - 1].topWeight;
+      const pctChange = startW > 0 ? (((latestW - startW) / startW) * 100).toFixed(1) : null;
+
+      document.getElementById('progStart').textContent = `${startW} ${unit}`;
+      document.getElementById('progBest').textContent = `${bestW} ${unit}`;
+      document.getElementById('progChange').textContent = pctChange !== null ? `${pctChange}%` : '-';
+
+      tbody.innerHTML = rows.map((r) => `
+        <tr>
+          <td>${r.date}</td>
+          <td><strong>${r.topWeight} ${r.unit}</strong></td>
+          <td>${r.sets.map((s, idx) => `S${idx + 1}: ${s.weight}×${s.reps}`).join(', ')}</td>
+          <td>${escapeHtml(r.notes || '')}</td>
+        </tr>
+      `).join('');
+
+      const ctx = document.getElementById('progressChart').getContext('2d');
+      if (chartInstance) chartInstance.destroy();
+      chartInstance = new Chart(ctx, {
+        type: 'line',
+        data: {
+          labels: rows.map((r) => r.date),
+          datasets: [{
+            label: `${chosen} Top Weight (${unit})`,
+            data: rows.map((r) => r.topWeight),
+            borderColor: '#3b82f6',
+            backgroundColor: 'rgba(59, 130, 246, 0.2)',
+            tension: 0.25,
+            fill: true
+          }]
+        },
+        options: {
+          responsive: true,
+          plugins: { legend: { display: true } }
+        }
+      });
+    }
+
+    function renderHistoryTab() {
+      const dates = Object.keys(state.workoutsByDate)
+        .filter((d) => getEntriesForDate(d).length > 0)
+        .sort()
+        .reverse();
+
+      const container = document.getElementById('historyList');
+      if (!dates.length) {
+        container.innerHTML = '<p class="muted">No saved workout days yet.</p>';
+        return;
+      }
+
+      container.innerHTML = dates.map((d) => {
+        const entries = getEntriesForDate(d);
+        const setCount = entries.reduce((sum, e) => sum + e.sets.length, 0);
+        return `
+          <button type="button" class="history-date-btn" data-date="${d}">
+            <span><strong>${d}</strong> (${formatWeekday(d)})</span>
+            <span class="muted">${entries.length} exercises &middot; ${setCount} sets</span>
+          </button>
+        `;
+      }).join('');
+
+      container.querySelectorAll('.history-date-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.selectedDate = btn.dataset.date;
+          saveState();
+          switchTab('log');
+          renderLogTab();
+        });
+      });
+    }
+
+    function switchTab(tabName) {
+      document.querySelectorAll('.tab-btn').forEach((btn) => {
+        btn.classList.toggle('active', btn.dataset.tab === tabName);
+      });
+      document.getElementById('tab-log').classList.toggle('hidden', tabName !== 'log');
+      document.getElementById('tab-progress').classList.toggle('hidden', tabName !== 'progress');
+      document.getElementById('tab-history').classList.toggle('hidden', tabName !== 'history');
+
+      if (tabName === 'progress') renderProgressTab();
+      if (tabName === 'history') renderHistoryTab();
+    }
+
+    document.querySelectorAll('.tab-btn').forEach((btn) => {
+      btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+    });
+
+    document.getElementById('workoutDate').addEventListener('change', (e) => {
+      if (e.target.value) {
+        state.selectedDate = e.target.value;
+        saveState();
+        renderLogTab();
+      }
+    });
+
+    document.getElementById('prevDayBtn').addEventListener('click', () => {
+      state.selectedDate = shiftISO(state.selectedDate, -1);
+      saveState();
+      renderLogTab();
+    });
+
+    document.getElementById('nextDayBtn').addEventListener('click', () => {
+      state.selectedDate = shiftISO(state.selectedDate, 1);
+      saveState();
+      renderLogTab();
+    });
+
+    document.getElementById('todayBtn').addEventListener('click', () => {
+      state.selectedDate = todayISO();
+      saveState();
+      renderLogTab();
+    });
+
+    document.getElementById('addSetBtn').addEventListener('click', () => {
+      const current = readSetInputs();
+      const last = current[current.length - 1] || { weight: '', reps: '' };
+      current.push({
+        weight: last.weight || '',
+        reps: last.reps || ''
+      });
+      renderSetInputs(current);
+    });
+
+    document.getElementById('applyFirstSetBtn').addEventListener('click', () => {
+      const current = readSetInputs();
+      if (!current.length) return;
+      const first = current[0];
+      renderSetInputs(current.map(() => ({
+        weight: first.weight || '',
+        reps: first.reps || ''
+      })));
+    });
+
+    document.getElementById('cancelEditBtn').addEventListener('click', resetForm);
+
+    document.getElementById('workoutForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const exercise = document.getElementById('exerciseInput').value.trim();
+      if (!exercise) return;
+
+      const sets = readSetInputs();
+      const entry = {
+        id: editingId || `ex_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+        exercise,
+        unit: document.getElementById('unitSelect').value,
+        dropset: document.getElementById('dropsetCheck').checked,
+        notes: document.getElementById('notesInput').value.trim(),
+        sets
+      };
+
+      const list = getEntriesForDate(state.selectedDate);
+      if (editingId) {
+        const idx = list.findIndex((item) => item.id === editingId);
+        if (idx >= 0) list[idx] = entry;
+        else list.push(entry);
+      } else {
+        list.push(entry);
+      }
+
+      state.workoutsByDate[state.selectedDate] = list;
+      saveState();
+      resetForm();
+      renderLogTab();
+    });
+
+    document.getElementById('progressExerciseSelect').addEventListener('change', renderProgressTab);
+
+    document.getElementById('exportBtn').addEventListener('click', () => {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `pulselog-backup-${todayISO()}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    document.getElementById('importBtn').addEventListener('click', () => {
+      document.getElementById('importFile').click();
+    });
+
+    document.getElementById('importFile').addEventListener('change', (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const imported = JSON.parse(reader.result);
+          if (imported && typeof imported.workoutsByDate === 'object') {
+            state = {
+              selectedDate: imported.selectedDate || state.selectedDate,
+              workoutsByDate: imported.workoutsByDate
+            };
+            saveState();
+            renderLogTab();
+            renderProgressTab();
+            renderHistoryTab();
+          }
+        } catch (err) {
+          alert('Could not import that JSON file.');
+        }
+      };
+      reader.readAsText(file);
+      e.target.value = '';
+    });
+
+    const themeBtn = document.getElementById('themeBtn');
+    if (localStorage.getItem(THEME_KEY) === 'light') {
+      document.body.classList.add('light');
+    }
+    themeBtn.addEventListener('click', () => {
+      document.body.classList.toggle('light');
+      localStorage.setItem(THEME_KEY, document.body.classList.contains('light') ? 'light' : 'dark');
+    });
+
+    if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      });
+    }
+
+    renderSetInputs([{ weight: '', reps: '' }]);
+    renderLogTab();
+  </script>
+</body>
+</html>
