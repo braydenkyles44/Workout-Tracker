@@ -991,16 +991,15 @@
           <button type="button" class="primary" id="startWorkoutBtn">Start workout</button>
           <button type="button" id="profileBtn">Profile</button>
           <button type="button" id="customizeBtn">Customize</button>
-          <button type="button" id="themeBtn" title="Cycle theme">Theme</button>
-          <button type="button" id="exportBtn">Export JSON</button>
-          <button type="button" id="importBtn">Import JSON</button>
-          <input type="file" id="importFile" accept=".json,application/json" class="hidden" />
           <button type="button" class="tab-btn active" data-tab="log">Log</button>
           <button type="button" class="tab-btn" data-tab="progress">Progress</button>
           <button type="button" class="tab-btn" data-tab="history">History</button>
           <button type="button" class="tab-btn" data-tab="plan">Workout Plan</button>
           <button type="button" class="tab-btn" data-tab="goals">Goals &amp; Achievements</button>
           <button type="button" class="tab-btn" data-tab="nutrition">Nutrition</button>
+          <button type="button" id="exportBtn">Export JSON</button>
+          <button type="button" id="importBtn">Import JSON</button>
+          <input type="file" id="importFile" accept=".json,application/json" class="hidden" />
         </div>
       </div>
     </header>
@@ -3531,14 +3530,6 @@
       };
       reader.readAsText(file);
       e.target.value = '';
-    });
-
-    // Quick Theme Cycle Button
-    document.getElementById('themeBtn').addEventListener('click', () => {
-      const idx = THEMES.findIndex((t) => t.id === currentTheme);
-      const next = THEMES[(idx + 1) % THEMES.length];
-      currentTheme = next.id;
-      applyThemeAndPrefs(true);
     });
 
     // Customization Drawer Controls
