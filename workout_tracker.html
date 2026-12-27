@@ -678,6 +678,53 @@
       flex-shrink: 0;
     }
 
+    .goal-list,
+    .achievement-list {
+      display: grid;
+      gap: 10px;
+    }
+
+    .goal-item,
+    .achievement-item {
+      padding: 12px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-control);
+    }
+
+    .goal-item-header,
+    .achievement-item-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .goal-progress-track {
+      height: 8px;
+      margin-top: 9px;
+      overflow: hidden;
+      background: var(--surface-2);
+      border-radius: var(--radius-pill);
+    }
+
+    .goal-progress-fill {
+      height: 100%;
+      background: var(--accent);
+      border-radius: inherit;
+    }
+
+    .suggested-goals {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    .achievement-item.earned {
+      border-color: var(--success);
+    }
+
     @media (max-width: 520px) {
       .profile-grid { grid-template-columns: 1fr; }
     }
@@ -757,6 +804,7 @@
       <button type="button" class="tab-btn" data-tab="progress">Progress</button>
       <button type="button" class="tab-btn" data-tab="history">History</button>
       <button type="button" class="tab-btn" data-tab="plan">Workout Plan</button>
+      <button type="button" class="tab-btn" data-tab="goals">Goals &amp; Achievements</button>
     </div>
 
     <section id="tab-log">
@@ -908,6 +956,52 @@
         <h2 style="margin-top:0;font-size:1.15rem;">Your weekly plan</h2>
         <p class="muted">Sets and rep ranges are starting suggestions. Adjust the exercises and workload to suit you.</p>
         <div id="weeklyPlan"></div>
+      </div>
+    </section>
+
+    <section id="tab-goals" class="hidden">
+      <div class="card">
+        <h2 style="margin-top:0;font-size:1.15rem;">Your achievements</h2>
+        <div class="summary-strip">
+          <div class="stat-box">
+            <div class="stat-label">Points earned</div>
+            <div class="stat-value" id="achievementPoints">0</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">Achievements</div>
+            <div class="stat-value" id="achievementCount">0 / 0</div>
+          </div>
+        </div>
+        <p id="achievementNotice" class="muted" aria-live="polite">Log workouts to unlock achievements and earn points.</p>
+        <div id="achievementList" class="achievement-list"></div>
+      </div>
+
+      <div class="card">
+        <h2 style="margin-top:0;font-size:1.15rem;">Your goals</h2>
+        <p class="muted">Progress is based on your highest reps in a single logged set for that exercise.</p>
+        <form id="goalForm">
+          <div class="form-row">
+            <div>
+              <label for="goalExercise">Exercise</label>
+              <input type="text" id="goalExercise" maxlength="100" required placeholder="e.g., Push-ups" />
+            </div>
+            <div>
+              <label for="goalTarget">Target reps</label>
+              <input type="number" id="goalTarget" min="1" max="10000" step="1" required placeholder="e.g., 30" />
+            </div>
+          </div>
+          <button type="submit" class="primary">Add goal</button>
+        </form>
+        <div class="suggested-goals" aria-label="Suggested goals">
+          <button type="button" data-suggested-goal="Push-ups" data-suggested-target="30">Push-ups · 30</button>
+          <button type="button" data-suggested-goal="Push-ups" data-suggested-target="50">Push-ups · 50</button>
+          <button type="button" data-suggested-goal="Sit-ups" data-suggested-target="30">Sit-ups · 30</button>
+          <button type="button" data-suggested-goal="Sit-ups" data-suggested-target="50">Sit-ups · 50</button>
+          <button type="button" data-suggested-goal="Pull-ups" data-suggested-target="10">Pull-ups · 10</button>
+          <button type="button" data-suggested-goal="Pull-ups" data-suggested-target="15">Pull-ups · 15</button>
+          <button type="button" data-suggested-goal="Pull-ups" data-suggested-target="20">Pull-ups · 20</button>
+        </div>
+        <div id="goalList" class="goal-list" style="margin-top:12px;"></div>
       </div>
     </section>
   </div>
@@ -1096,6 +1190,19 @@
     const PLAN_GOALS = ['muscle', 'strength', 'endurance'];
     const PLAN_EQUIPMENT = ['weights', 'pullupBar', 'machines'];
     const PROFILE_GOALS = ['muscle', 'endurance', 'strength'];
+    const ACHIEVEMENTS = [
+      { id: 'first-workout', title: 'First workout', description: 'Log your first workout day.', metric: 'workoutDays', target: 1, points: 10 },
+      { id: 'five-workout-days', title: 'Finding your rhythm', description: 'Work out on 5 different days.', metric: 'workoutDays', target: 5, points: 15 },
+      { id: 'seven-day-streak', title: 'One-week streak', description: 'Work out 7 days in a row.', metric: 'longestStreak', target: 7, points: 35 },
+      { id: 'twenty-five-workout-days', title: 'Building a habit', description: 'Work out on 25 different days.', metric: 'workoutDays', target: 25, points: 40 },
+      { id: 'fourteen-day-streak', title: 'Two-week streak', description: 'Work out 14 days in a row.', metric: 'longestStreak', target: 14, points: 60 },
+      { id: 'five-exercises', title: 'Exercise explorer', description: 'Log 5 different exercises.', metric: 'exerciseCount', target: 5, points: 25 },
+      { id: 'hundred-sets', title: 'Century of sets', description: 'Log 100 sets.', metric: 'setCount', target: 100, points: 30 },
+      { id: 'fifty-workout-days', title: 'Dedicated', description: 'Work out on 50 different days.', metric: 'workoutDays', target: 50, points: 75 },
+      { id: 'ten-exercises', title: 'Well-rounded', description: 'Log 10 different exercises.', metric: 'exerciseCount', target: 10, points: 50 },
+      { id: 'five-hundred-sets', title: 'Five hundred strong', description: 'Log 500 sets.', metric: 'setCount', target: 500, points: 75 },
+      { id: 'thirty-day-streak', title: 'One-month streak', description: 'Work out 30 days in a row.', metric: 'longestStreak', target: 30, points: 100 }
+    ];
     const PLAN_EXERCISES = {
       chest: [
         { name: 'Bench press', equipment: ['weights'] },
@@ -1369,7 +1476,23 @@
           if (parsed && typeof parsed === 'object') {
             return {
               selectedDate: parsed.selectedDate || todayISO(),
-              workoutsByDate: parsed.workoutsByDate || {}
+              workoutsByDate: parsed.workoutsByDate || {},
+              goals: Array.isArray(parsed.goals)
+                ? parsed.goals
+                  .filter((goal) => goal && typeof goal === 'object'
+                    && String(goal.exercise || '').trim()
+                    && Number.isInteger(Number(goal.target))
+                    && Number(goal.target) > 0 && Number(goal.target) <= 10000)
+                  .map((goal, index) => ({
+                    id: String(goal.id || `goal_${index}`).slice(0, 100),
+                    exercise: String(goal.exercise).trim().slice(0, 100),
+                    target: Number(goal.target)
+                  }))
+                : [],
+              earnedAchievements: Array.isArray(parsed.earnedAchievements)
+                ? Array.from(new Set(parsed.earnedAchievements.filter((id) =>
+                  ACHIEVEMENTS.some((achievement) => achievement.id === id))))
+                : []
             };
           }
         }
@@ -1378,17 +1501,27 @@
       }
       return {
         selectedDate: todayISO(),
-        workoutsByDate: {}
+        workoutsByDate: {},
+        goals: [],
+        earnedAchievements: []
       };
     }
 
     function saveState() {
+      const newlyEarned = updateAchievements();
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
         const stamp = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
         document.getElementById('saveStatus').textContent = `Auto-saved · ${stamp}`;
       } catch (err) {
         document.getElementById('saveStatus').textContent = 'Save warning';
+      }
+      renderGoalsTab();
+      if (newlyEarned.length) {
+        const points = newlyEarned.reduce((sum, id) =>
+          sum + ACHIEVEMENTS.find((achievement) => achievement.id === id).points, 0);
+        document.getElementById('achievementNotice').textContent =
+          `Achievement unlocked: ${newlyEarned.map((id) => ACHIEVEMENTS.find((achievement) => achievement.id === id).title).join(', ')} — +${points} points!`;
       }
     }
 
@@ -1559,6 +1692,130 @@
         .replace(/</g, '&lt;')
         .replace(/>/g, '&gt;')
         .replace(/"/g, '&quot;');
+    }
+
+    function normalizeExerciseName(name) {
+      return String(name).toLocaleLowerCase().replace(/[^a-z0-9]/g, '');
+    }
+
+    function updateAchievements() {
+      const dates = Object.keys(state.workoutsByDate)
+        .filter((date) => isValidISODate(date) && date <= todayISO()
+          && getEntriesForDate(date).length > 0)
+        .sort();
+      let longestStreak = 0;
+      let currentStreak = 0;
+      let previousDate = '';
+      const exercises = new Set();
+      let setCount = 0;
+
+      dates.forEach((date) => {
+        currentStreak = previousDate && shiftISO(previousDate, 1) === date ? currentStreak + 1 : 1;
+        longestStreak = Math.max(longestStreak, currentStreak);
+        previousDate = date;
+        getEntriesForDate(date).forEach((entry) => {
+          const exercise = normalizeExerciseName(entry.exercise);
+          if (exercise) exercises.add(exercise);
+          setCount += entry.sets.length;
+        });
+      });
+
+      const stats = {
+        workoutDays: dates.length,
+        longestStreak,
+        exerciseCount: exercises.size,
+        setCount
+      };
+      const earned = new Set(state.earnedAchievements || []);
+      const newlyEarned = ACHIEVEMENTS
+        .filter((achievement) => !earned.has(achievement.id)
+          && stats[achievement.metric] >= achievement.target)
+        .map((achievement) => achievement.id);
+      state.earnedAchievements = [...earned, ...newlyEarned];
+      return newlyEarned;
+    }
+
+    function highestLoggedReps(exerciseName) {
+      const targetName = normalizeExerciseName(exerciseName);
+      let highest = 0;
+      Object.keys(state.workoutsByDate).forEach((date) => {
+        if (!isValidISODate(date) || date > todayISO()) return;
+        getEntriesForDate(date).forEach((entry) => {
+          if (normalizeExerciseName(entry.exercise) !== targetName) return;
+          entry.sets.forEach((set) => {
+            highest = Math.max(highest, set.reps);
+          });
+        });
+      });
+      return highest;
+    }
+
+    function renderGoalsTab() {
+      const earned = new Set(state.earnedAchievements || []);
+      const points = ACHIEVEMENTS.reduce((sum, achievement) =>
+        sum + (earned.has(achievement.id) ? achievement.points : 0), 0);
+      document.getElementById('achievementPoints').textContent = points;
+      document.getElementById('achievementCount').textContent = `${earned.size} / ${ACHIEVEMENTS.length}`;
+      document.getElementById('achievementList').innerHTML = ACHIEVEMENTS.map((achievement) => {
+        const unlocked = earned.has(achievement.id);
+        return `
+          <div class="achievement-item${unlocked ? ' earned' : ''}">
+            <div class="achievement-item-header">
+              <strong>${escapeHtml(achievement.title)}</strong>
+              <strong>${unlocked ? 'Unlocked' : 'Locked'} · ${achievement.points} pts</strong>
+            </div>
+            <div class="muted">${escapeHtml(achievement.description)}</div>
+          </div>
+        `;
+      }).join('');
+
+      const list = document.getElementById('goalList');
+      if (!state.goals.length) {
+        list.innerHTML = '<p class="muted">No goals yet. Add one above or choose a suggestion.</p>';
+        return;
+      }
+      list.innerHTML = state.goals.map((goal) => {
+        const current = highestLoggedReps(goal.exercise);
+        const progress = Math.min(100, (current / goal.target) * 100);
+        const complete = current >= goal.target;
+        return `
+          <div class="goal-item">
+            <div class="goal-item-header">
+              <strong>${escapeHtml(goal.exercise)} · ${goal.target} reps</strong>
+              <button type="button" data-delete-goal="${escapeHtml(goal.id)}" aria-label="Remove ${escapeHtml(goal.exercise)} goal">Remove</button>
+            </div>
+            <div class="muted">${complete ? 'Goal reached!' : `${current} / ${goal.target} reps in your best set`}</div>
+            <div class="goal-progress-track" role="progressbar" aria-label="${escapeHtml(goal.exercise)} goal progress" aria-valuemin="0" aria-valuemax="${goal.target}" aria-valuenow="${Math.min(current, goal.target)}">
+              <div class="goal-progress-fill" style="width:${progress}%;"></div>
+            </div>
+          </div>
+        `;
+      }).join('');
+      list.querySelectorAll('[data-delete-goal]').forEach((button) => {
+        button.addEventListener('click', () => {
+          state.goals = state.goals.filter((goal) => goal.id !== button.dataset.deleteGoal);
+          saveState();
+        });
+      });
+    }
+
+    function addGoal(exercise, target) {
+      const name = String(exercise).trim().slice(0, 100);
+      const reps = Number(target);
+      if (!name || !Number.isInteger(reps) || reps < 1 || reps > 10000) return false;
+      const normalizedName = normalizeExerciseName(name);
+      if (state.goals.some((goal) => normalizeExerciseName(goal.exercise) === normalizedName
+        && goal.target === reps)) {
+        document.getElementById('achievementNotice').textContent = 'That goal is already on your list.';
+        return false;
+      }
+      state.goals.push({
+        id: `goal_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+        exercise: name,
+        target: reps
+      });
+      saveState();
+      return true;
     }
 
     function updateProfileAge() {
@@ -2056,14 +2313,31 @@
       document.getElementById('tab-progress').classList.toggle('hidden', tabName !== 'progress');
       document.getElementById('tab-history').classList.toggle('hidden', tabName !== 'history');
       document.getElementById('tab-plan').classList.toggle('hidden', tabName !== 'plan');
+      document.getElementById('tab-goals').classList.toggle('hidden', tabName !== 'goals');
 
       if (tabName === 'progress') renderProgressTab();
       if (tabName === 'history') renderHistoryTab();
       if (tabName === 'plan') renderPlanTab();
+      if (tabName === 'goals') renderGoalsTab();
     }
 
     document.querySelectorAll('.tab-btn').forEach((btn) => {
       btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+    });
+
+    document.getElementById('goalForm').addEventListener('submit', (event) => {
+      event.preventDefault();
+      const added = addGoal(
+        document.getElementById('goalExercise').value,
+        document.getElementById('goalTarget').value
+      );
+      if (added) event.currentTarget.reset();
+    });
+
+    document.querySelectorAll('[data-suggested-goal]').forEach((button) => {
+      button.addEventListener('click', () => {
+        addGoal(button.dataset.suggestedGoal, button.dataset.suggestedTarget);
+      });
     });
 
     document.getElementById('workoutDate').addEventListener('change', (e) => {
@@ -2171,7 +2445,23 @@
           if (imported && typeof imported.workoutsByDate === 'object') {
             state = {
               selectedDate: imported.selectedDate || state.selectedDate,
-              workoutsByDate: imported.workoutsByDate
+              workoutsByDate: imported.workoutsByDate,
+              goals: Array.isArray(imported.goals)
+                ? imported.goals
+                  .filter((goal) => goal && typeof goal === 'object'
+                    && String(goal.exercise || '').trim()
+                    && Number.isInteger(Number(goal.target))
+                    && Number(goal.target) > 0 && Number(goal.target) <= 10000)
+                  .map((goal, index) => ({
+                    id: String(goal.id || `goal_${index}`).slice(0, 100),
+                    exercise: String(goal.exercise).trim().slice(0, 100),
+                    target: Number(goal.target)
+                  }))
+                : [],
+              earnedAchievements: Array.isArray(imported.earnedAchievements)
+                ? Array.from(new Set(imported.earnedAchievements.filter((id) =>
+                  ACHIEVEMENTS.some((achievement) => achievement.id === id))))
+                : []
             };
             if (imported.workoutPlan && typeof imported.workoutPlan === 'object') {
               planState = normalizePlanState(imported.workoutPlan);
@@ -2368,6 +2658,15 @@
     renderSetInputs([{ weight: '', reps: '' }]);
     renderLogTab();
     renderPlanTab();
+    renderGoalsTab();
+    const initialUnlocks = updateAchievements();
+    if (initialUnlocks.length) {
+      saveState();
+      const points = initialUnlocks.reduce((sum, id) =>
+        sum + ACHIEVEMENTS.find((achievement) => achievement.id === id).points, 0);
+      document.getElementById('achievementNotice').textContent =
+        `Achievement unlocked: ${initialUnlocks.map((id) => ACHIEVEMENTS.find((achievement) => achievement.id === id).title).join(', ')} — +${points} points!`;
+    }
   </script>
 </body>
 </html>
