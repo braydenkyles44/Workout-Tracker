@@ -321,12 +321,78 @@
     }
 
     @media (max-width: 520px) {
-      .plan-exercise-row {
-        grid-template-columns: minmax(0, 1fr) 62px 80px auto;
-        gap: 5px;
+      .container {
+        padding: 10px;
       }
+
+      .plan-options {
+        grid-template-columns: 1fr;
+        gap: 12px;
+      }
+
+      .plan-day {
+        padding: 12px 10px;
+      }
+
+      .plan-day-header {
+        align-items: stretch;
+      }
+
+      .plan-day-header input {
+        max-width: none;
+        width: 100%;
+      }
+
+      .plan-exercise-labels {
+        display: none;
+      }
+
+      .plan-exercise-row {
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+        padding: 10px;
+        margin-bottom: 10px;
+        border: 1px solid var(--border);
+        border-radius: var(--radius-control);
+        background: var(--surface);
+      }
+
       .plan-exercise-row input {
-        padding: 8px 6px;
+        width: 100%;
+        min-height: 44px;
+        padding: 9px 10px;
+        font-size: 16px;
+      }
+
+      .plan-exercise-row input[data-plan-field="name"] {
+        grid-column: 1 / -1;
+        font-weight: 700;
+        font-size: 17px;
+      }
+
+      .plan-exercise-row input[data-plan-field="sets"] {
+        grid-column: 1;
+      }
+
+      .plan-exercise-row input[data-plan-field="reps"] {
+        grid-column: 1;
+      }
+
+      .plan-exercise-row button[data-plan-action="remove"] {
+        grid-column: 2;
+        grid-row: 2 / span 2;
+        align-self: stretch;
+        min-height: 44px;
+      }
+
+      .plan-add-row {
+        align-items: stretch;
+      }
+
+      .plan-add-row input,
+      .plan-add-row button {
+        min-height: 44px;
+        font-size: 16px;
       }
     }
 
@@ -776,6 +842,7 @@
         </div>
         <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
           <button type="button" class="primary" id="buildPlanBtn">Build weekly plan</button>
+          <button type="button" class="danger" id="cancelPlanBtn">Cancel plan</button>
           <span id="planSaveStatus" class="muted" aria-live="polite"></span>
         </div>
       </div>
@@ -1491,6 +1558,7 @@
 
     function renderWeeklyPlan() {
       const container = document.getElementById('weeklyPlan');
+      document.getElementById('cancelPlanBtn').disabled = !planState.days.length;
       if (!planState.days.length) {
         container.innerHTML = '<p class="muted">Choose your equipment and goal, then build a plan to get started.</p>';
         return;
@@ -1549,6 +1617,17 @@
       planState.days = buildWeeklyPlan(planState.goal, planState.equipment);
       renderWeeklyPlan();
       savePlanState('Plan built and saved');
+    });
+
+    document.getElementById('cancelPlanBtn').addEventListener('click', () => {
+      if (!planState.days.length) {
+        savePlanState('No weekly plan to cancel');
+        return;
+      }
+      if (!window.confirm('Cancel and remove your saved weekly plan?')) return;
+      planState.days = [];
+      renderWeeklyPlan();
+      savePlanState('Weekly plan canceled');
     });
 
     document.getElementById('weeklyPlan').addEventListener('input', (event) => {
