@@ -9,114 +9,247 @@
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <style>
     :root {
-      --bg: #0f172a;
-      --surface: #1e293b;
-      --surface-2: #334155;
+      --bg: #0b1120;
+      --surface: #111827;
+      --surface-2: #1e293b;
+      --surface-elevated: rgba(17, 24, 39, 0.88);
       --text: #f8fafc;
       --muted: #94a3b8;
       --accent: #3b82f6;
       --accent-hover: #2563eb;
-      --border: #475569;
+      --accent-soft: rgba(59, 130, 246, 0.14);
+      --border: rgba(148, 163, 184, 0.2);
       --success: #22c55e;
       --danger: #ef4444;
       --dropset: #f59e0b;
+      --radius-card: 16px;
+      --radius-control: 10px;
+      --radius-pill: 999px;
+      --pad-card: 18px;
+      --gap-main: 16px;
+      --shadow-card: 0 10px 25px -12px rgba(0, 0, 0, 0.45);
     }
-    body.light {
+
+    body.theme-light {
       --bg: #f1f5f9;
       --surface: #ffffff;
       --surface-2: #e2e8f0;
+      --surface-elevated: rgba(255, 255, 255, 0.9);
       --text: #0f172a;
       --muted: #475569;
       --accent: #2563eb;
       --accent-hover: #1d4ed8;
-      --border: #cbd5e1;
+      --accent-soft: rgba(37, 99, 235, 0.12);
+      --border: rgba(15, 23, 42, 0.14);
+      --shadow-card: 0 10px 24px -14px rgba(15, 23, 42, 0.14);
     }
+
+    body.theme-oled {
+      --bg: #000000;
+      --surface: #090d16;
+      --surface-2: #131b2e;
+      --surface-elevated: rgba(9, 13, 22, 0.92);
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #60a5fa;
+      --accent-hover: #3b82f6;
+      --accent-soft: rgba(96, 165, 250, 0.16);
+      --border: rgba(148, 163, 184, 0.22);
+      --shadow-card: 0 8px 20px -10px rgba(0, 0, 0, 0.85);
+    }
+
+    body.theme-forest {
+      --bg: #071410;
+      --surface: #0d211b;
+      --surface-2: #16332a;
+      --surface-elevated: rgba(13, 33, 27, 0.9);
+      --text: #ecfdf5;
+      --muted: #86efac;
+      --accent: #10b981;
+      --accent-hover: #059669;
+      --accent-soft: rgba(16, 185, 129, 0.16);
+      --border: rgba(110, 231, 183, 0.22);
+      --shadow-card: 0 10px 25px -12px rgba(2, 20, 14, 0.65);
+    }
+
+    body.theme-sunset {
+      --bg: #180c12;
+      --surface: #26131c;
+      --surface-2: #3a1d2a;
+      --surface-elevated: rgba(38, 19, 28, 0.9);
+      --text: #fff1f2;
+      --muted: #fda4af;
+      --accent: #f97316;
+      --accent-hover: #ea580c;
+      --accent-soft: rgba(249, 115, 22, 0.16);
+      --border: rgba(251, 146, 60, 0.24);
+      --shadow-card: 0 10px 25px -12px rgba(24, 6, 12, 0.7);
+    }
+
+    body.corners-sharp {
+      --radius-card: 4px;
+      --radius-control: 2px;
+      --radius-pill: 2px;
+    }
+
+    body.compact-mode {
+      --pad-card: 12px;
+      --gap-main: 10px;
+    }
+
     * { box-sizing: border-box; }
+
     body {
       margin: 0;
       font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       background: var(--bg);
       color: var(--text);
       line-height: 1.5;
+      transition: background-color 0.2s ease, color 0.2s ease;
     }
+
     .container {
-      max-width: 860px;
+      max-width: 900px;
       margin: 0 auto;
       padding: 16px;
     }
+
     header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
       display: flex;
       flex-wrap: wrap;
       justify-content: space-between;
       align-items: center;
       gap: 12px;
-      margin-bottom: 16px;
+      margin-bottom: var(--gap-main);
+      padding: 12px 16px;
+      background: var(--surface-elevated);
+      backdrop-filter: blur(12px);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-card);
+      box-shadow: var(--shadow-card);
     }
+
     .brand {
       display: flex;
       align-items: center;
       gap: 10px;
     }
+
     .brand h1 {
       margin: 0;
-      font-size: 1.5rem;
+      font-size: 1.45rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
     }
+
     .save-status {
-      font-size: 0.8rem;
+      font-size: 0.78rem;
+      font-weight: 600;
       color: var(--success);
-      background: rgba(34, 197, 94, 0.14);
-      padding: 3px 8px;
-      border-radius: 999px;
+      background: rgba(34, 197, 94, 0.15);
+      border: 1px solid rgba(34, 197, 94, 0.3);
+      padding: 4px 10px;
+      border-radius: var(--radius-pill);
     }
+
     .header-actions {
       display: flex;
       flex-wrap: wrap;
       gap: 8px;
     }
+
     button, input, select, textarea {
       font-family: inherit;
       font-size: 0.95rem;
     }
+
     button {
       background: var(--surface-2);
       color: var(--text);
       border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 8px 12px;
+      border-radius: var(--radius-control);
+      padding: 8px 13px;
       cursor: pointer;
+      font-weight: 500;
+      transition: transform 0.1s ease, background-color 0.15s ease, border-color 0.15s ease;
     }
-    button:hover { background: var(--border); }
+
+    button:hover {
+      background: var(--border);
+    }
+
+    button:active {
+      transform: scale(0.98);
+    }
+
     button.primary {
       background: var(--accent);
       border-color: var(--accent);
-      color: #fff;
+      color: #ffffff;
       font-weight: 600;
     }
-    button.primary:hover { background: var(--accent-hover); }
+
+    button.primary:hover {
+      background: var(--accent-hover);
+      border-color: var(--accent-hover);
+    }
+
     button.danger {
-      background: rgba(239, 68, 68, 0.15);
-      border-color: var(--danger);
+      background: rgba(239, 68, 68, 0.14);
+      border-color: rgba(239, 68, 68, 0.45);
       color: #fca5a5;
     }
-    body.light button.danger { color: #b91c1c; }
-    .tabs {
-      display: flex;
-      gap: 8px;
-      margin-bottom: 16px;
+
+    body.theme-light button.danger {
+      color: #b91c1c;
     }
+
+    .tabs {
+      display: inline-flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: var(--gap-main);
+      padding: 5px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-pill);
+    }
+
+    .tab-btn {
+      border-radius: var(--radius-pill);
+      border-color: transparent;
+      background: transparent;
+      padding: 7px 16px;
+    }
+
     .tab-btn.active {
       background: var(--accent);
       border-color: var(--accent);
-      color: #fff;
+      color: #ffffff;
       font-weight: 600;
     }
+
     .card {
       background: var(--surface);
       border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 16px;
-      margin-bottom: 16px;
+      border-radius: var(--radius-card);
+      padding: var(--pad-card);
+      margin-bottom: var(--gap-main);
+      box-shadow: var(--shadow-card);
     }
+
+    body.compact-mode .workout-item {
+      padding: 9px 11px;
+      margin-bottom: 7px;
+    }
+
+    body.compact-mode .set-row {
+      padding: 6px 8px;
+    }
+
     .date-bar {
       display: flex;
       flex-wrap: wrap;
@@ -124,19 +257,35 @@
       gap: 8px;
       margin-bottom: 12px;
     }
+
     .summary-strip {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
       gap: 10px;
       margin-bottom: 14px;
     }
+
     .stat-box {
       background: var(--surface-2);
-      border-radius: 8px;
-      padding: 10px 12px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-control);
+      padding: 11px 13px;
     }
-    .stat-label { font-size: 0.78rem; color: var(--muted); }
-    .stat-value { font-size: 1.25rem; font-weight: 700; }
+
+    .stat-label {
+      font-size: 0.76rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+    }
+
+    .stat-value {
+      font-size: 1.3rem;
+      font-weight: 800;
+      margin-top: 2px;
+    }
+
     .form-row {
       display: grid;
       grid-template-columns: 1fr auto;
@@ -144,110 +293,234 @@
       margin-bottom: 12px;
       align-items: end;
     }
+
     @media (max-width: 640px) {
       .form-row { grid-template-columns: 1fr; }
       .summary-strip { grid-template-columns: 1fr; }
+      .tabs { display: flex; border-radius: var(--radius-control); }
+      .tab-btn { flex: 1; border-radius: var(--radius-control); }
     }
+
     label {
       display: block;
-      font-size: 0.85rem;
+      font-size: 0.84rem;
+      font-weight: 500;
       color: var(--muted);
       margin-bottom: 4px;
     }
+
     input[type="text"], input[type="number"], input[type="date"], select, textarea {
       width: 100%;
       background: var(--bg);
       color: var(--text);
       border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 8px 10px;
+      border-radius: var(--radius-control);
+      padding: 8px 11px;
     }
+
+    input:focus, select:focus, textarea:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+
     .toggle-group {
       display: flex;
-      gap: 12px;
+      gap: 10px;
       align-items: center;
       flex-wrap: wrap;
       margin-bottom: 12px;
     }
+
     .set-list {
       display: flex;
       flex-direction: column;
       gap: 8px;
       margin-bottom: 12px;
     }
+
     .set-row {
       display: grid;
       grid-template-columns: 72px 1fr 1fr auto;
       gap: 8px;
       align-items: center;
       background: var(--surface-2);
+      border: 1px solid var(--border);
       padding: 8px 10px;
-      border-radius: 8px;
+      border-radius: var(--radius-control);
     }
-    .set-label { font-weight: 600; font-size: 0.88rem; }
+
+    .set-label {
+      font-weight: 700;
+      font-size: 0.86rem;
+    }
+
     .workout-item {
       border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 12px;
+      border-radius: var(--radius-control);
+      padding: 12px 14px;
       margin-bottom: 10px;
       background: var(--bg);
     }
+
     .workout-header {
       display: flex;
       justify-content: space-between;
       align-items: center;
       gap: 8px;
       margin-bottom: 6px;
+      flex-wrap: wrap;
     }
+
     .badge-dropset {
-      background: rgba(245, 158, 11, 0.2);
+      background: rgba(245, 158, 11, 0.18);
       color: var(--dropset);
       border: 1px solid var(--dropset);
-      font-size: 0.75rem;
+      font-size: 0.72rem;
       font-weight: 700;
-      padding: 2px 8px;
-      border-radius: 999px;
+      padding: 2px 9px;
+      border-radius: var(--radius-pill);
       margin-left: 8px;
     }
+
     .chips {
       display: flex;
       flex-wrap: wrap;
       gap: 6px;
       margin-top: 6px;
     }
+
     .chip {
       background: var(--surface-2);
+      border: 1px solid var(--border);
       font-size: 0.82rem;
-      padding: 3px 8px;
-      border-radius: 6px;
+      font-weight: 500;
+      padding: 4px 10px;
+      border-radius: var(--radius-pill);
     }
+
     .target-banner {
-      background: rgba(59, 130, 246, 0.12);
+      background: var(--accent-soft);
       border: 1px solid var(--accent);
-      border-radius: 10px;
-      padding: 12px;
+      border-radius: var(--radius-control);
+      padding: 12px 14px;
       margin-bottom: 14px;
     }
+
     table {
       width: 100%;
       border-collapse: collapse;
       margin-top: 12px;
     }
+
     th, td {
       text-align: left;
-      padding: 8px;
+      padding: 9px 8px;
       border-bottom: 1px solid var(--border);
       font-size: 0.88rem;
     }
+
     .history-date-btn {
       display: flex;
       justify-content: space-between;
+      align-items: center;
       width: 100%;
       text-align: left;
       margin-bottom: 8px;
+      padding: 11px 14px;
     }
-    .muted { color: var(--muted); font-size: 0.9rem; }
-    .hidden { display: none; }
+
+    .muted {
+      color: var(--muted);
+      font-size: 0.9rem;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* Customization Drawer */
+    .drawer-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      background: rgba(0, 0, 0, 0.55);
+      backdrop-filter: blur(3px);
+    }
+
+    .drawer {
+      position: fixed;
+      top: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 50;
+      width: min(390px, 100vw);
+      background: var(--surface);
+      border-left: 1px solid var(--border);
+      padding: 20px;
+      overflow-y: auto;
+      box-shadow: -12px 0 32px rgba(0, 0, 0, 0.45);
+    }
+
+    .drawer-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .custom-section {
+      margin-bottom: 18px;
+    }
+
+    .theme-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      margin-top: 6px;
+    }
+
+    .theme-choice {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      text-align: left;
+      padding: 9px 11px;
+    }
+
+    .theme-choice.active {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      font-weight: 700;
+    }
+
+    .swatch {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      flex-shrink: 0;
+      border: 1px solid rgba(255, 255, 255, 0.35);
+    }
+
+    .pref-toggle {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 12px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-control);
+      margin-bottom: 8px;
+      cursor: pointer;
+    }
+
+    .pref-toggle input[type="checkbox"] {
+      width: auto;
+      margin: 0;
+      cursor: pointer;
+    }
   </style>
 </head>
 <body>
@@ -258,10 +531,11 @@
         <span id="saveStatus" class="save-status">Auto-saved</span>
       </div>
       <div class="header-actions">
+        <button type="button" id="customizeBtn">Customize</button>
         <button type="button" id="exportBtn">Export JSON</button>
         <button type="button" id="importBtn">Import JSON</button>
         <input type="file" id="importFile" accept=".json,application/json" class="hidden" />
-        <button type="button" id="themeBtn">Theme</button>
+        <button type="button" id="themeBtn" title="Cycle theme">Theme</button>
       </div>
     </header>
 
@@ -389,13 +663,172 @@
     </section>
   </div>
 
+  <!-- Customization Drawer -->
+  <div id="drawerBackdrop" class="drawer-backdrop hidden"></div>
+  <aside id="customizeDrawer" class="drawer hidden" aria-label="Customize PulseLog">
+    <div class="drawer-header">
+      <h2 style="margin:0;font-size:1.15rem;">Customize App</h2>
+      <button type="button" id="closeDrawerBtn">&times;</button>
+    </div>
+
+    <div class="custom-section">
+      <label>Theme Preset</label>
+      <div class="theme-grid">
+        <button type="button" class="theme-choice" data-theme="dark">
+          <span class="swatch" style="background:#3b82f6;"></span>Slate Dark
+        </button>
+        <button type="button" class="theme-choice" data-theme="light">
+          <span class="swatch" style="background:#2563eb;"></span>Crisp Light
+        </button>
+        <button type="button" class="theme-choice" data-theme="oled">
+          <span class="swatch" style="background:#000000;"></span>OLED Black
+        </button>
+        <button type="button" class="theme-choice" data-theme="forest">
+          <span class="swatch" style="background:#10b981;"></span>Forest
+        </button>
+        <button type="button" class="theme-choice" data-theme="sunset">
+          <span class="swatch" style="background:#f97316;"></span>Sunset
+        </button>
+      </div>
+    </div>
+
+    <div class="custom-section">
+      <label>Layout &amp; Visibility</label>
+      <label class="pref-toggle">
+        <span>Compact Spacing</span>
+        <input type="checkbox" id="prefCompactSpacing" />
+      </label>
+      <label class="pref-toggle">
+        <span>Sharp Corners</span>
+        <input type="checkbox" id="prefSharpCorners" />
+      </label>
+      <label class="pref-toggle">
+        <span>Show Last-Week Target Banner</span>
+        <input type="checkbox" id="prefShowTargets" />
+      </label>
+    </div>
+
+    <div class="custom-section">
+      <label for="prefDefaultUnit">Default Weight Unit</label>
+      <select id="prefDefaultUnit">
+        <option value="lbs">lbs</option>
+        <option value="kg">kg</option>
+      </select>
+    </div>
+
+    <div class="custom-section">
+      <label for="prefIncrementStep">Progression Increment Step</label>
+      <select id="prefIncrementStep">
+        <option value="1">+1</option>
+        <option value="2.5">+2.5</option>
+        <option value="5">+5</option>
+        <option value="10">+10</option>
+      </select>
+    </div>
+
+    <button type="button" id="resetPrefsBtn" style="width:100%;">Reset Customization Defaults</button>
+  </aside>
+
   <script>
     const STORAGE_KEY = 'pulselog_workouts_v1';
     const THEME_KEY = 'pulselog_theme_v1';
+    const PREFS_KEY = 'pulselog_prefs_v1';
 
+    const THEMES = [
+      { id: 'dark', label: 'Slate Dark', metaColor: '#0b1120', chartLine: '#3b82f6', chartFill: 'rgba(59, 130, 246, 0.2)' },
+      { id: 'light', label: 'Crisp Light', metaColor: '#f1f5f9', chartLine: '#2563eb', chartFill: 'rgba(37, 99, 235, 0.16)' },
+      { id: 'oled', label: 'OLED Black', metaColor: '#000000', chartLine: '#60a5fa', chartFill: 'rgba(96, 165, 250, 0.18)' },
+      { id: 'forest', label: 'Forest', metaColor: '#071410', chartLine: '#10b981', chartFill: 'rgba(16, 185, 129, 0.2)' },
+      { id: 'sunset', label: 'Sunset', metaColor: '#180c12', chartLine: '#f97316', chartFill: 'rgba(249, 115, 22, 0.2)' }
+    ];
+
+    const DEFAULT_PREFS = {
+      compactSpacing: false,
+      sharpCorners: false,
+      showTargets: true,
+      defaultUnit: 'lbs',
+      incrementStep: 5
+    };
+
+    function loadTheme() {
+      const saved = localStorage.getItem(THEME_KEY);
+      if (saved === 'light') return 'light';
+      if (THEMES.some((t) => t.id === saved)) return saved;
+      return 'dark';
+    }
+
+    function loadPrefs() {
+      try {
+        const raw = localStorage.getItem(PREFS_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && typeof parsed === 'object') {
+            return {
+              compactSpacing: Boolean(parsed.compactSpacing),
+              sharpCorners: Boolean(parsed.sharpCorners),
+              showTargets: parsed.showTargets !== undefined ? Boolean(parsed.showTargets) : true,
+              defaultUnit: parsed.defaultUnit === 'kg' ? 'kg' : 'lbs',
+              incrementStep: Number(parsed.incrementStep) > 0 ? Number(parsed.incrementStep) : 5
+            };
+          }
+        }
+      } catch (err) {
+        console.warn('Could not load preferences:', err);
+      }
+      return { ...DEFAULT_PREFS };
+    }
+
+    let currentTheme = loadTheme();
+    let prefs = loadPrefs();
     let state = loadState();
     let editingId = null;
     let chartInstance = null;
+
+    function savePrefs() {
+      try {
+        localStorage.setItem(PREFS_KEY, JSON.stringify(prefs));
+      } catch (err) {
+        console.warn('Could not save preferences:', err);
+      }
+    }
+
+    function applyThemeAndPrefs(rerenderChart = true) {
+      const themeObj = THEMES.find((t) => t.id === currentTheme) || THEMES[0];
+      document.body.classList.remove('light', 'theme-light', 'theme-oled', 'theme-forest', 'theme-sunset');
+      if (currentTheme !== 'dark') {
+        document.body.classList.add(`theme-${currentTheme}`);
+        if (currentTheme === 'light') {
+          document.body.classList.add('light');
+        }
+      }
+
+      document.body.classList.toggle('compact-mode', prefs.compactSpacing);
+      document.body.classList.toggle('corners-sharp', prefs.sharpCorners);
+
+      const metaTheme = document.querySelector('meta[name="theme-color"]');
+      if (metaTheme) metaTheme.setAttribute('content', themeObj.metaColor);
+
+      localStorage.setItem(THEME_KEY, currentTheme);
+
+      document.querySelectorAll('.theme-choice').forEach((btn) => {
+        btn.classList.toggle('active', btn.dataset.theme === currentTheme);
+      });
+
+      document.getElementById('prefCompactSpacing').checked = prefs.compactSpacing;
+      document.getElementById('prefSharpCorners').checked = prefs.sharpCorners;
+      document.getElementById('prefShowTargets').checked = prefs.showTargets;
+      document.getElementById('prefDefaultUnit').value = prefs.defaultUnit;
+      document.getElementById('prefIncrementStep').value = String(prefs.incrementStep);
+
+      if (!editingId) {
+        document.getElementById('unitSelect').value = prefs.defaultUnit;
+      }
+
+      renderLastWeekTarget();
+      if (rerenderChart && !document.getElementById('tab-progress').classList.contains('hidden')) {
+        renderProgressTab();
+      }
+    }
 
     function todayISO() {
       const now = new Date();
@@ -519,6 +952,12 @@
 
     function renderLastWeekTarget() {
       const box = document.getElementById('lastWeekTarget');
+      if (!prefs.showTargets) {
+        box.classList.add('hidden');
+        box.innerHTML = '';
+        return;
+      }
+
       const prevWeekDate = shiftISO(state.selectedDate, -7);
       const prevEntries = getEntriesForDate(prevWeekDate);
       if (!prevEntries.length) {
@@ -528,8 +967,8 @@
       }
 
       const weekday = formatWeekday(state.selectedDate);
+      const step = Number(prefs.incrementStep) || 5;
       const itemsHtml = prevEntries.map((item, i) => {
-        const step = item.unit === 'kg' ? 2.5 : 5;
         const suggestedSets = item.sets.map((s) => ({
           weight: Number((s.weight + step).toFixed(2)),
           reps: s.reps
@@ -540,7 +979,7 @@
             <div>
               <strong>${escapeHtml(item.exercise)}</strong>${item.dropset ? ' (Dropset)' : ''}
               <div class="muted">Last ${weekday} (${prevWeekDate}): ${item.sets.map((s, idx) => `S${idx + 1}: ${s.weight}×${s.reps}`).join(', ')}</div>
-              <div>Target: ${summary}</div>
+              <div>Target (+${step} ${item.unit}): ${summary}</div>
             </div>
             <button type="button" class="use-target-btn" data-index="${i}">Use Target</button>
           </div>
@@ -554,7 +993,7 @@
         btn.addEventListener('click', () => {
           const idx = Number(btn.dataset.index);
           const src = prevEntries[idx];
-          const step = src.unit === 'kg' ? 2.5 : 5;
+          const inc = Number(prefs.incrementStep) || 5;
           editingId = null;
           document.getElementById('formTitle').textContent = 'Log Exercise';
           document.getElementById('saveEntryBtn').textContent = 'Save Exercise';
@@ -564,7 +1003,7 @@
           document.getElementById('dropsetCheck').checked = src.dropset;
           document.getElementById('notesInput').value = src.notes;
           renderSetInputs(src.sets.map((s) => ({
-            weight: Number((s.weight + step).toFixed(2)),
+            weight: Number((s.weight + inc).toFixed(2)),
             reps: s.reps
           })));
         });
@@ -649,7 +1088,7 @@
       document.getElementById('saveEntryBtn').textContent = 'Save Exercise';
       document.getElementById('cancelEditBtn').classList.add('hidden');
       document.getElementById('workoutForm').reset();
-      document.getElementById('unitSelect').value = 'lbs';
+      document.getElementById('unitSelect').value = prefs.defaultUnit;
       renderSetInputs([{ weight: '', reps: '' }]);
     }
 
@@ -731,6 +1170,7 @@
         </tr>
       `).join('');
 
+      const themeObj = THEMES.find((t) => t.id === currentTheme) || THEMES[0];
       const ctx = document.getElementById('progressChart').getContext('2d');
       if (chartInstance) chartInstance.destroy();
       chartInstance = new Chart(ctx, {
@@ -740,8 +1180,8 @@
           datasets: [{
             label: `${chosen} Top Weight (${unit})`,
             data: rows.map((r) => r.topWeight),
-            borderColor: '#3b82f6',
-            backgroundColor: 'rgba(59, 130, 246, 0.2)',
+            borderColor: themeObj.chartLine,
+            backgroundColor: themeObj.chartFill,
             tension: 0.25,
             fill: true
           }]
@@ -914,20 +1354,83 @@
             renderHistoryTab();
           }
         } catch (err) {
-          alert('Could not import that JSON file.');
+          document.getElementById('saveStatus').textContent = 'Invalid JSON file';
         }
       };
       reader.readAsText(file);
       e.target.value = '';
     });
 
-    const themeBtn = document.getElementById('themeBtn');
-    if (localStorage.getItem(THEME_KEY) === 'light') {
-      document.body.classList.add('light');
+    // Quick Theme Cycle Button
+    document.getElementById('themeBtn').addEventListener('click', () => {
+      const idx = THEMES.findIndex((t) => t.id === currentTheme);
+      const next = THEMES[(idx + 1) % THEMES.length];
+      currentTheme = next.id;
+      applyThemeAndPrefs(true);
+    });
+
+    // Customization Drawer Controls
+    const drawer = document.getElementById('customizeDrawer');
+    const backdrop = document.getElementById('drawerBackdrop');
+
+    function openDrawer() {
+      drawer.classList.remove('hidden');
+      backdrop.classList.remove('hidden');
     }
-    themeBtn.addEventListener('click', () => {
-      document.body.classList.toggle('light');
-      localStorage.setItem(THEME_KEY, document.body.classList.contains('light') ? 'light' : 'dark');
+
+    function closeDrawer() {
+      drawer.classList.add('hidden');
+      backdrop.classList.add('hidden');
+    }
+
+    document.getElementById('customizeBtn').addEventListener('click', openDrawer);
+    document.getElementById('closeDrawerBtn').addEventListener('click', closeDrawer);
+    backdrop.addEventListener('click', closeDrawer);
+
+    document.querySelectorAll('.theme-choice').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        currentTheme = btn.dataset.theme;
+        applyThemeAndPrefs(true);
+      });
+    });
+
+    document.getElementById('prefCompactSpacing').addEventListener('change', (e) => {
+      prefs.compactSpacing = e.target.checked;
+      savePrefs();
+      applyThemeAndPrefs(false);
+    });
+
+    document.getElementById('prefSharpCorners').addEventListener('change', (e) => {
+      prefs.sharpCorners = e.target.checked;
+      savePrefs();
+      applyThemeAndPrefs(false);
+    });
+
+    document.getElementById('prefShowTargets').addEventListener('change', (e) => {
+      prefs.showTargets = e.target.checked;
+      savePrefs();
+      applyThemeAndPrefs(false);
+    });
+
+    document.getElementById('prefDefaultUnit').addEventListener('change', (e) => {
+      prefs.defaultUnit = e.target.value === 'kg' ? 'kg' : 'lbs';
+      savePrefs();
+      if (!editingId) {
+        document.getElementById('unitSelect').value = prefs.defaultUnit;
+      }
+    });
+
+    document.getElementById('prefIncrementStep').addEventListener('change', (e) => {
+      prefs.incrementStep = Number(e.target.value) || 5;
+      savePrefs();
+      renderLastWeekTarget();
+    });
+
+    document.getElementById('resetPrefsBtn').addEventListener('click', () => {
+      currentTheme = 'dark';
+      prefs = { ...DEFAULT_PREFS };
+      savePrefs();
+      applyThemeAndPrefs(true);
     });
 
     if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
@@ -936,6 +1439,8 @@
       });
     }
 
+    document.getElementById('unitSelect').value = prefs.defaultUnit;
+    applyThemeAndPrefs(false);
     renderSetInputs([{ weight: '', reps: '' }]);
     renderLogTab();
   </script>
