@@ -1,4 +1,4 @@
-const CACHE_NAME = 'pulselog-v2';
+const CACHE_NAME = 'pulselog-v3';
 const ASSETS_TO_CACHE = [
   './',
   './workout_tracker.html',

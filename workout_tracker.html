@@ -719,6 +719,49 @@
       border-color: var(--success);
     }
 
+    .nutrition-progress {
+      height: 8px;
+      margin-top: 7px;
+      overflow: hidden;
+      background: var(--surface-2);
+      border-radius: var(--radius-pill);
+    }
+
+    .nutrition-progress-fill {
+      height: 100%;
+      background: var(--accent);
+      border-radius: inherit;
+    }
+
+    .nutrition-list {
+      display: grid;
+      gap: 8px;
+    }
+
+    .nutrition-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 0;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .nutrition-item:last-child {
+      border-bottom: 0;
+    }
+
+    .nutrition-item button {
+      flex-shrink: 0;
+    }
+
+    .water-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 10px;
+    }
+
     .workout-source-options {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
@@ -1045,6 +1088,7 @@
       <button type="button" class="tab-btn" data-tab="history">History</button>
       <button type="button" class="tab-btn" data-tab="plan">Workout Plan</button>
       <button type="button" class="tab-btn" data-tab="goals">Goals &amp; Achievements</button>
+      <button type="button" class="tab-btn" data-tab="nutrition">Nutrition</button>
     </div>
 
     <section id="tab-log">
@@ -1242,6 +1286,120 @@
           <button type="button" data-suggested-goal="Pull-ups" data-suggested-target="20">Pull-ups · 20</button>
         </div>
         <div id="goalList" class="goal-list" style="margin-top:12px;"></div>
+      </div>
+    </section>
+
+    <section id="tab-nutrition" class="hidden">
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+          <div>
+            <h2 style="margin:0;font-size:1.15rem;">Today’s nutrition</h2>
+            <p class="muted" style="margin:4px 0 0;">Track what you eat and a few daily habits.</p>
+          </div>
+          <label for="nutritionDate" style="display:flex;align-items:center;gap:8px;margin:0;">Date
+            <input type="date" id="nutritionDate" style="width:auto;" />
+          </label>
+        </div>
+        <div class="summary-strip" style="margin-top:14px;">
+          <div class="stat-box">
+            <div class="stat-label">Calories eaten</div>
+            <div class="stat-value" id="nutritionCalories">0</div>
+            <div class="muted" id="nutritionCalorieTarget">Target not set</div>
+            <div class="nutrition-progress" role="progressbar" aria-label="Calories toward daily goal" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div id="nutritionCalorieFill" class="nutrition-progress-fill" style="width:0%;"></div></div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">Protein</div>
+            <div class="stat-value" id="nutritionProtein">0 g</div>
+            <div class="muted" id="nutritionProteinTarget">Target not set</div>
+            <div class="nutrition-progress" role="progressbar" aria-label="Protein toward daily goal" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div id="nutritionProteinFill" class="nutrition-progress-fill" style="width:0%;"></div></div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">Est. workout burn</div>
+            <div class="stat-value" id="nutritionBurn">—</div>
+            <div class="muted" id="nutritionNet">Rough estimate</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">Water</div>
+            <div class="stat-value" id="nutritionWater">0 ml</div>
+            <div class="muted" id="nutritionWaterTarget">Set weight in Profile for a target</div>
+            <div class="nutrition-progress" role="progressbar" aria-label="Water toward daily goal" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div id="nutritionWaterFill" class="nutrition-progress-fill" style="width:0%;"></div></div>
+          </div>
+        </div>
+        <p id="nutritionEstimateNote" class="muted">Targets and workout calorie burn are rough estimates, not medical or nutrition advice. Burn estimate uses logged workout time and your profile weight.</p>
+      </div>
+
+      <div class="card">
+        <h3 style="margin-top:0;">Add a meal or snack</h3>
+        <form id="mealForm">
+          <div class="form-row">
+            <div>
+              <label for="mealName">Meal or food</label>
+              <input type="text" id="mealName" maxlength="100" required placeholder="e.g., Chicken and rice" />
+            </div>
+            <div class="session-inputs">
+              <div>
+                <label for="mealCalories">Calories</label>
+                <input type="number" id="mealCalories" min="0" max="20000" step="1" required placeholder="e.g., 550" />
+              </div>
+              <div>
+                <label for="mealProtein">Protein (g)</label>
+                <input type="number" id="mealProtein" min="0" max="1000" step="any" required placeholder="e.g., 35" />
+              </div>
+            </div>
+          </div>
+          <button type="submit" class="primary">Log meal</button>
+        </form>
+        <p class="muted" style="margin:14px 0 6px;">Meal ideas · approximate nutrition, depending on portions</p>
+        <div class="suggested-goals" aria-label="Meal ideas">
+          <button type="button" data-meal-suggestion="Greek yogurt with berries" data-meal-calories="200" data-meal-protein="20">Greek yogurt · ~200 kcal · 20 g protein</button>
+          <button type="button" data-meal-suggestion="Eggs and toast" data-meal-calories="350" data-meal-protein="20">Eggs and toast · ~350 kcal · 20 g protein</button>
+          <button type="button" data-meal-suggestion="Tuna sandwich" data-meal-calories="400" data-meal-protein="30">Tuna sandwich · ~400 kcal · 30 g protein</button>
+          <button type="button" data-meal-suggestion="Chicken and rice bowl" data-meal-calories="550" data-meal-protein="40">Chicken bowl · ~550 kcal · 40 g protein</button>
+        </div>
+        <div id="mealList" class="nutrition-list" style="margin-top:12px;"></div>
+      </div>
+
+      <div class="card">
+        <h3 style="margin-top:0;">Daily targets</h3>
+        <p id="nutritionTargetAdvice" class="muted"></p>
+        <form id="nutritionTargetForm">
+          <div class="session-inputs">
+            <div>
+              <label for="calorieGoalInput">Calories per day</label>
+              <input type="number" id="calorieGoalInput" min="1" max="20000" step="1" placeholder="Set your calorie goal" />
+            </div>
+            <div>
+              <label for="proteinGoalInput">Protein (g per day)</label>
+              <input type="number" id="proteinGoalInput" min="1" max="1000" step="1" placeholder="Set your protein goal" />
+            </div>
+          </div>
+          <button type="submit" style="margin-top:10px;">Save targets</button>
+        </form>
+      </div>
+
+      <div class="card">
+        <h3 style="margin-top:0;">Daily habits</h3>
+        <label class="pref-toggle" style="margin-top:10px;">
+          <span>Took creatine today</span>
+          <input type="checkbox" id="creatineTaken" />
+        </label>
+        <div style="margin-top:16px;">
+          <strong>Water</strong>
+          <p class="muted" style="margin:4px 0;">Add a glass as you drink it. The suggested target adjusts for workout time.</p>
+          <div class="water-actions">
+            <button type="button" data-water-ml="250">+ 250 ml</button>
+            <button type="button" data-water-ml="500">+ 500 ml</button>
+            <button type="button" data-water-ml="1000">+ 1 L</button>
+          </div>
+        </div>
+        <form id="workoutDurationForm" style="margin-top:18px;">
+          <label for="workoutMinutesInput">Workout time today (minutes)</label>
+          <div style="display:flex;gap:8px;align-items:center;">
+            <input type="number" id="workoutMinutesInput" min="0" max="600" step="1" placeholder="Optional, if not using Start workout" />
+            <button type="submit">Save time</button>
+          </div>
+          <p class="muted" style="margin:4px 0 0;">Guided sessions add their time automatically. Use this for workouts logged another way.</p>
+        </form>
       </div>
     </section>
   </div>
@@ -1712,6 +1870,45 @@
       return Array.from({ length: count }, () => ({ weight: w, reps: r }));
     }
 
+    function normalizeNutritionDay(value) {
+      const day = value && typeof value === 'object' ? value : {};
+      const meals = Array.isArray(day.meals)
+        ? day.meals
+          .filter((meal) => meal && typeof meal === 'object' && String(meal.name || '').trim()
+            && Number.isFinite(Number(meal.calories)) && Number(meal.calories) >= 0
+            && Number.isFinite(Number(meal.protein)) && Number(meal.protein) >= 0)
+          .map((meal, index) => ({
+            id: String(meal.id || `meal_${index}`).slice(0, 100),
+            name: String(meal.name).trim().slice(0, 100),
+            calories: Math.min(20000, Math.round(Number(meal.calories))),
+            protein: Math.min(1000, Number(meal.protein))
+          }))
+        : [];
+      return {
+        meals,
+        creatineTaken: Boolean(day.creatineTaken),
+        waterMl: Math.min(100000, Math.max(0, Math.round(Number(day.waterMl) || 0))),
+        workoutMinutes: Math.min(600, Math.max(0, Math.round(Number(day.workoutMinutes) || 0)))
+      };
+    }
+
+    function normalizeNutritionByDate(value) {
+      if (!value || typeof value !== 'object' || Array.isArray(value)) return {};
+      return Object.fromEntries(Object.entries(value)
+        .filter(([date]) => isValidISODate(date))
+        .map(([date, day]) => [date, normalizeNutritionDay(day)]));
+    }
+
+    function normalizeNutritionTargets(value) {
+      const targets = value && typeof value === 'object' ? value : {};
+      const calories = Number(targets.calories);
+      const protein = Number(targets.protein);
+      return {
+        calories: Number.isFinite(calories) && calories > 0 && calories <= 20000 ? Math.round(calories) : null,
+        protein: Number.isFinite(protein) && protein > 0 && protein <= 1000 ? Math.round(protein) : null
+      };
+    }
+
     function loadState() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
@@ -1736,7 +1933,9 @@
               earnedAchievements: Array.isArray(parsed.earnedAchievements)
                 ? Array.from(new Set(parsed.earnedAchievements.filter((id) =>
                   ACHIEVEMENTS.some((achievement) => achievement.id === id))))
-                : []
+                : [],
+              nutritionByDate: normalizeNutritionByDate(parsed.nutritionByDate),
+              nutritionTargets: normalizeNutritionTargets(parsed.nutritionTargets)
             };
           }
         }
@@ -1747,7 +1946,9 @@
         selectedDate: todayISO(),
         workoutsByDate: {},
         goals: [],
-        earnedAchievements: []
+        earnedAchievements: [],
+        nutritionByDate: {},
+        nutritionTargets: normalizeNutritionTargets(null)
       };
     }
 
@@ -1761,6 +1962,7 @@
         document.getElementById('saveStatus').textContent = 'Save warning';
       }
       renderGoalsTab();
+      renderNutritionTab();
       if (newlyEarned.length) {
         const points = newlyEarned.reduce((sum, id) =>
           sum + ACHIEVEMENTS.find((achievement) => achievement.id === id).points, 0);
@@ -1822,6 +2024,108 @@
         notes: item.notes || '',
         sets: normalizeSets(item)
       }));
+    }
+
+    function getNutritionDay(date = document.getElementById('nutritionDate').value || todayISO()) {
+      if (!state.nutritionByDate[date]) state.nutritionByDate[date] = normalizeNutritionDay(null);
+      return state.nutritionByDate[date];
+    }
+
+    function nutritionReferenceWeight() {
+      const weight = profile.targetWeight || profile.weight;
+      return weight ? convertWeight(weight, profile.unit, 'kg') : null;
+    }
+
+    function getSuggestedNutritionTargets() {
+      const weightKg = nutritionReferenceWeight();
+      if (!weightKg) return { calories: null, protein: null };
+      return {
+        calories: Math.round(weightKg * 33 + (profile.goal === 'muscle' ? 250 : 0)),
+        protein: Math.round(weightKg * 1.6)
+      };
+    }
+
+    function getSuggestedWaterTarget(workoutMinutes) {
+      const weightKg = nutritionReferenceWeight();
+      return weightKg ? Math.round(weightKg * 35 + workoutMinutes * (350 / 30)) : null;
+    }
+
+    function estimateWorkoutCalories(workoutMinutes) {
+      const weightKg = profile.weight
+        ? convertWeight(profile.weight, profile.unit, 'kg')
+        : profile.targetWeight ? convertWeight(profile.targetWeight, profile.unit, 'kg') : null;
+      if (!weightKg || !workoutMinutes) return null;
+      return Math.round(4.5 * 3.5 * weightKg / 200 * workoutMinutes);
+    }
+
+    function renderNutritionTab() {
+      const dateInput = document.getElementById('nutritionDate');
+      if (!dateInput) return;
+      if (!dateInput.value) dateInput.value = todayISO();
+      const day = getNutritionDay(dateInput.value);
+      const suggested = getSuggestedNutritionTargets();
+      const calorieGoal = state.nutritionTargets.calories || suggested.calories;
+      const proteinGoal = state.nutritionTargets.protein || suggested.protein;
+      const totals = day.meals.reduce((sum, meal) => ({
+        calories: sum.calories + meal.calories,
+        protein: sum.protein + meal.protein
+      }), { calories: 0, protein: 0 });
+      const burned = estimateWorkoutCalories(day.workoutMinutes);
+      const waterGoal = getSuggestedWaterTarget(day.workoutMinutes);
+
+      document.getElementById('nutritionCalories').textContent = totals.calories.toLocaleString();
+      document.getElementById('nutritionProtein').textContent = `${Math.round(totals.protein)} g`;
+      document.getElementById('nutritionCalorieTarget').textContent =
+        calorieGoal ? `of ${calorieGoal.toLocaleString()} kcal` : 'Set a calorie goal below';
+      document.getElementById('nutritionProteinTarget').textContent =
+        proteinGoal ? `of ${proteinGoal} g` : 'Set a protein goal below';
+      document.getElementById('nutritionCalorieFill').style.width =
+        `${calorieGoal ? Math.min(100, totals.calories / calorieGoal * 100) : 0}%`;
+      document.getElementById('nutritionProteinFill').style.width =
+        `${proteinGoal ? Math.min(100, totals.protein / proteinGoal * 100) : 0}%`;
+      document.querySelector('[aria-label="Calories toward daily goal"]').setAttribute('aria-valuenow',
+        String(calorieGoal ? Math.min(100, Math.round(totals.calories / calorieGoal * 100)) : 0));
+      document.querySelector('[aria-label="Protein toward daily goal"]').setAttribute('aria-valuenow',
+        String(proteinGoal ? Math.min(100, Math.round(totals.protein / proteinGoal * 100)) : 0));
+      document.getElementById('nutritionBurn').textContent = burned === null ? '—' : `~${burned} kcal`;
+      document.getElementById('nutritionNet').textContent = burned === null
+        ? 'Log workout time and profile weight'
+        : 'Food minus workout only · not full daily balance';
+      document.getElementById('nutritionWater').textContent = `${day.waterMl.toLocaleString()} ml`;
+      document.getElementById('nutritionWaterTarget').textContent = waterGoal
+        ? `of ~${waterGoal.toLocaleString()} ml suggested`
+        : 'Set weight in Profile for a target';
+      document.getElementById('nutritionWaterFill').style.width =
+        `${waterGoal ? Math.min(100, day.waterMl / waterGoal * 100) : 0}%`;
+      document.querySelector('[aria-label="Water toward daily goal"]').setAttribute('aria-valuenow',
+        String(waterGoal ? Math.min(100, Math.round(day.waterMl / waterGoal * 100)) : 0));
+      document.getElementById('nutritionTargetAdvice').textContent = suggested.calories
+        ? `Rough starting targets based on ${profile.targetWeight ? 'your target weight' : 'your current weight'}: about ${suggested.calories.toLocaleString()} kcal and ${suggested.protein} g protein daily. Adjust these to suit your needs.`
+        : 'Add your current or target weight in Profile for rough suggested targets, or enter your own below.';
+      document.getElementById('calorieGoalInput').value =
+        state.nutritionTargets.calories || suggested.calories || '';
+      document.getElementById('proteinGoalInput').value =
+        state.nutritionTargets.protein || suggested.protein || '';
+      document.getElementById('creatineTaken').checked = day.creatineTaken;
+      document.getElementById('workoutMinutesInput').value = day.workoutMinutes || '';
+
+      const mealList = document.getElementById('mealList');
+      if (!day.meals.length) {
+        mealList.innerHTML = '<p class="muted">No meals logged for this day yet.</p>';
+      } else {
+        mealList.innerHTML = day.meals.map((meal) => `
+          <div class="nutrition-item">
+            <span><strong>${escapeHtml(meal.name)}</strong><br><span class="muted">${meal.calories.toLocaleString()} kcal · ${meal.protein} g protein</span></span>
+            <button type="button" data-remove-meal="${escapeHtml(meal.id)}" aria-label="Remove ${escapeHtml(meal.name)}">Remove</button>
+          </div>
+        `).join('');
+      }
+      mealList.querySelectorAll('[data-remove-meal]').forEach((button) => {
+        button.addEventListener('click', () => {
+          day.meals = day.meals.filter((meal) => meal.id !== button.dataset.removeMeal);
+          saveState();
+        });
+      });
     }
 
     function renderSetInputs(setsData = [{ weight: '', reps: '' }]) {
@@ -2079,6 +2383,7 @@
       updateProfileAge();
       renderProfileProgress();
       renderPersonalRecords();
+      renderNutritionTab();
     }
 
     function renderProfileProgress() {
@@ -2631,6 +2936,7 @@
         title: selectedWorkoutSource === 'plan' ? 'Workout plan'
           : selectedWorkoutSource === 'previous' ? 'Last week’s workout' : 'Custom workout',
         date: todayISO(),
+        startedAt: Date.now(),
         exercises,
         exerciseIndex: 0,
         restEndsAt: null,
@@ -2766,6 +3072,7 @@
 
     function finishGuidedWorkout() {
       if (!workoutSession) return;
+      const session = workoutSession;
       const completed = workoutSession.exercises
         .filter((exercise) => exercise.completedSets.length)
         .map((exercise) => ({
@@ -2777,11 +3084,14 @@
           sets: exercise.completedSets
         }));
       if (completed.length) {
-        const existing = getEntriesForDate(workoutSession.date);
-        state.workoutsByDate[workoutSession.date] = [...existing, ...completed];
-        state.selectedDate = workoutSession.date;
-        saveState();
+        const existing = getEntriesForDate(session.date);
+        state.workoutsByDate[session.date] = [...existing, ...completed];
+        state.selectedDate = session.date;
       }
+      const elapsedMinutes = Math.max(1, Math.round((Date.now() - session.startedAt) / 60000));
+      const nutritionDay = getNutritionDay(session.date);
+      nutritionDay.workoutMinutes = Math.min(600, nutritionDay.workoutMinutes + elapsedMinutes);
+      saveState();
       closeGuidedWorkout();
     }
 
@@ -2955,15 +3265,77 @@
       document.getElementById('tab-history').classList.toggle('hidden', tabName !== 'history');
       document.getElementById('tab-plan').classList.toggle('hidden', tabName !== 'plan');
       document.getElementById('tab-goals').classList.toggle('hidden', tabName !== 'goals');
+      document.getElementById('tab-nutrition').classList.toggle('hidden', tabName !== 'nutrition');
 
       if (tabName === 'progress') renderProgressTab();
       if (tabName === 'history') renderHistoryTab();
       if (tabName === 'plan') renderPlanTab();
       if (tabName === 'goals') renderGoalsTab();
+      if (tabName === 'nutrition') renderNutritionTab();
     }
 
     document.querySelectorAll('.tab-btn').forEach((btn) => {
       btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+    });
+
+    document.getElementById('nutritionDate').value = todayISO();
+    document.getElementById('nutritionDate').addEventListener('change', renderNutritionTab);
+    document.getElementById('mealForm').addEventListener('submit', (event) => {
+      event.preventDefault();
+      const name = document.getElementById('mealName').value.trim();
+      const calories = Number(document.getElementById('mealCalories').value);
+      const protein = Number(document.getElementById('mealProtein').value);
+      if (!name || !Number.isFinite(calories) || calories < 0 || calories > 20000
+        || !Number.isFinite(protein) || protein < 0 || protein > 1000) return;
+      getNutritionDay().meals.push({
+        id: `meal_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+        name: name.slice(0, 100),
+        calories: Math.round(calories),
+        protein
+      });
+      event.currentTarget.reset();
+      saveState();
+    });
+
+    document.querySelectorAll('[data-meal-suggestion]').forEach((button) => {
+      button.addEventListener('click', () => {
+        document.getElementById('mealName').value = button.dataset.mealSuggestion;
+        document.getElementById('mealCalories').value = button.dataset.mealCalories;
+        document.getElementById('mealProtein').value = button.dataset.mealProtein;
+        document.getElementById('mealName').focus();
+      });
+    });
+
+    document.getElementById('nutritionTargetForm').addEventListener('submit', (event) => {
+      event.preventDefault();
+      const calories = document.getElementById('calorieGoalInput').value;
+      const protein = document.getElementById('proteinGoalInput').value;
+      state.nutritionTargets = normalizeNutritionTargets({
+        calories: calories === '' ? null : Number(calories),
+        protein: protein === '' ? null : Number(protein)
+      });
+      saveState();
+    });
+
+    document.getElementById('creatineTaken').addEventListener('change', (event) => {
+      getNutritionDay().creatineTaken = event.target.checked;
+      saveState();
+    });
+
+    document.querySelectorAll('[data-water-ml]').forEach((button) => {
+      button.addEventListener('click', () => {
+        const day = getNutritionDay();
+        day.waterMl = Math.min(100000, day.waterMl + Number(button.dataset.waterMl));
+        saveState();
+      });
+    });
+
+    document.getElementById('workoutDurationForm').addEventListener('submit', (event) => {
+      event.preventDefault();
+      const minutes = Number(document.getElementById('workoutMinutesInput').value);
+      if (!Number.isInteger(minutes) || minutes < 0 || minutes > 600) return;
+      getNutritionDay().workoutMinutes = minutes;
+      saveState();
     });
 
     document.getElementById('goalForm').addEventListener('submit', (event) => {
@@ -3102,7 +3474,9 @@
               earnedAchievements: Array.isArray(imported.earnedAchievements)
                 ? Array.from(new Set(imported.earnedAchievements.filter((id) =>
                   ACHIEVEMENTS.some((achievement) => achievement.id === id))))
-                : []
+                : [],
+              nutritionByDate: normalizeNutritionByDate(imported.nutritionByDate),
+              nutritionTargets: normalizeNutritionTargets(imported.nutritionTargets)
             };
             if (imported.workoutPlan && typeof imported.workoutPlan === 'object') {
               planState = normalizePlanState(imported.workoutPlan);
@@ -3118,6 +3492,7 @@
             renderLogTab();
             renderProgressTab();
             renderHistoryTab();
+            renderNutritionTab();
           }
         } catch (err) {
           document.getElementById('saveStatus').textContent = 'Invalid JSON file';
@@ -3300,6 +3675,7 @@
     renderLogTab();
     renderPlanTab();
     renderGoalsTab();
+    renderNutritionTab();
     const initialUnlocks = updateAchievements();
     if (initialUnlocks.length) {
       saveState();
