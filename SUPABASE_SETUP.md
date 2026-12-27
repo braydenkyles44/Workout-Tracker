@@ -8,8 +8,12 @@ the browser.
 1. Create a Supabase project.
 2. In the SQL Editor, run `supabase-setup.sql`.
 3. In **Authentication → URL Configuration**, add the deployed PulseLog URL to
-   the allowed redirect URLs. Email confirmation links return to the current
-   page.
+   the allowed redirect URLs. Email confirmation links return to the app page
+   without temporary query or hash parameters. A device may open that page in
+   the browser instead of the installed home-screen app; the web app cannot
+   force the operating system to launch the installed app from an email link.
+   If that happens, reopen PulseLog from the home-screen icon and log in with
+   the confirmed account.
 4. Enable email/password sign-in. To allow phone/password sign-in, enable phone
    auth and configure an SMS provider in Supabase. Phone sign-ups use an SMS
    verification code. Phone numbers must include their country code (for

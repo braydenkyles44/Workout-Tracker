@@ -1,4 +1,4 @@
-const CACHE_NAME = 'pulselog-v4';
+const CACHE_NAME = 'pulselog-v5';
 const ASSETS_TO_CACHE = [
   './',
   './workout_tracker.html',
@@ -49,6 +49,25 @@ self.addEventListener('fetch', (event) => {
         .catch(() => cachedResponse);
 
       return cachedResponse || fetchPromise;
+    })
+  );
+});
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  const targetUrl = new URL(
+    event.notification.data?.url || './workout_tracker.html',
+    self.location.origin
+  );
+  if (targetUrl.origin !== self.location.origin) return;
+
+  event.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clients) => {
+      const appClient = clients.find((client) => new URL(client.url).origin === targetUrl.origin);
+      if (appClient) {
+        return appClient.focus().then(() => appClient.navigate(targetUrl.href));
+      }
+      return self.clients.openWindow(targetUrl.href);
     })
   );
 });

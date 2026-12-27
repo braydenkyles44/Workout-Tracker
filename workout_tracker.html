@@ -1517,6 +1517,43 @@
       </select>
     </div>
 
+    <div class="custom-section">
+      <h3 style="margin:0 0 4px;">Reminders</h3>
+      <p id="reminderStatus" class="muted" aria-live="polite">Enable notifications to get reminders while PulseLog is open.</p>
+      <button type="button" class="primary" id="enableRemindersBtn" style="width:100%;margin-bottom:12px;">Enable notifications</button>
+      <label class="pref-toggle">
+        <span>Workout streak · 8:00 PM</span>
+        <input type="checkbox" id="reminderStreak" checked />
+      </label>
+      <label class="pref-toggle">
+        <span>Drink water</span>
+        <input type="checkbox" id="reminderWater" checked />
+      </label>
+      <div class="profile-grid">
+        <div>
+          <label for="reminderWaterStart">Water reminder start</label>
+          <input type="time" id="reminderWaterStart" value="09:00" />
+        </div>
+        <div>
+          <label for="reminderWaterEnd">Water reminder end</label>
+          <input type="time" id="reminderWaterEnd" value="19:00" />
+        </div>
+        <div>
+          <label for="reminderWaterInterval">Water interval</label>
+          <select id="reminderWaterInterval">
+            <option value="1">Every hour</option>
+            <option value="2" selected>Every 2 hours</option>
+            <option value="3">Every 3 hours</option>
+          </select>
+        </div>
+      </div>
+      <label class="pref-toggle" style="margin-top:8px;">
+        <span>Nourishing meal · 1:00 PM</span>
+        <input type="checkbox" id="reminderMeal" checked />
+      </label>
+      <p class="muted" style="margin-bottom:0;">Reminders use your device’s local time and are sent only while the app is open. Your browser may need PulseLog to be added to the Home Screen to allow notifications.</p>
+    </div>
+
     <button type="button" id="resetPrefsBtn" style="width:100%;">Reset Customization Defaults</button>
   </aside>
 
@@ -1718,6 +1755,7 @@
     const PROFILE_KEY = 'pulselog_profile_v1';
     const AUTH_SESSION_KEY = 'pulselog_auth_session_v1';
     const PENDING_SIGNUP_KEY = 'pulselog_pending_signup_v1';
+    const REMINDER_PREFS_KEY = 'pulselog_reminder_prefs_v1';
     const SUPABASE_CONFIG = window.PULSELOG_SUPABASE_CONFIG || {};
 
     const THEMES = [
@@ -1734,6 +1772,17 @@
       showTargets: true,
       defaultUnit: 'lbs',
       incrementStep: 5
+    };
+    const DEFAULT_REMINDER_PREFS = {
+      enabled: false,
+      streak: true,
+      water: true,
+      meal: true,
+      waterStart: '09:00',
+      waterEnd: '19:00',
+      waterInterval: 2,
+      lastSentDate: '',
+      lastSent: {}
     };
 
     const PLAN_GOALS = ['muscle', 'strength', 'endurance'];
@@ -1839,8 +1888,38 @@
       return { ...DEFAULT_PREFS };
     }
 
+    function loadReminderPrefs() {
+      try {
+        const parsed = JSON.parse(localStorage.getItem(REMINDER_PREFS_KEY) || 'null');
+        if (parsed && typeof parsed === 'object') {
+          const validTime = (value, fallback) =>
+            typeof value === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(value) ? value : fallback;
+          return {
+            ...DEFAULT_REMINDER_PREFS,
+            enabled: Boolean(parsed.enabled),
+            streak: parsed.streak !== false,
+            water: parsed.water !== false,
+            meal: parsed.meal !== false,
+            waterStart: validTime(parsed.waterStart, DEFAULT_REMINDER_PREFS.waterStart),
+            waterEnd: validTime(parsed.waterEnd, DEFAULT_REMINDER_PREFS.waterEnd),
+            waterInterval: [1, 2, 3].includes(Number(parsed.waterInterval))
+              ? Number(parsed.waterInterval) : DEFAULT_REMINDER_PREFS.waterInterval,
+            lastSentDate: typeof parsed.lastSentDate === 'string' ? parsed.lastSentDate : '',
+            lastSent: parsed.lastSent && typeof parsed.lastSent === 'object' && !Array.isArray(parsed.lastSent)
+              ? parsed.lastSent : {}
+          };
+        }
+      } catch (err) {
+        console.warn('Could not load reminder preferences:', err);
+      }
+      return { ...DEFAULT_REMINDER_PREFS, lastSent: {} };
+    }
+
     let currentTheme = loadTheme();
     let prefs = loadPrefs();
+    let reminderPrefs = loadReminderPrefs();
+    let reminderInterval = null;
+    let reminderCheckRunning = false;
     let state = loadState();
     let planState = loadPlanState();
     let profile = loadProfile();
@@ -1955,6 +2034,156 @@
         localStorage.setItem(PREFS_KEY, JSON.stringify(prefs));
       } catch (err) {
         console.warn('Could not save preferences:', err);
+      }
+    }
+
+    function saveReminderPrefs() {
+      try {
+        localStorage.setItem(REMINDER_PREFS_KEY, JSON.stringify(reminderPrefs));
+      } catch (err) {
+        console.warn('Could not save reminder preferences:', err);
+        document.getElementById('reminderStatus').textContent =
+          'Could not save reminder settings in this browser.';
+      }
+    }
+
+    function renderReminderSettings() {
+      document.getElementById('reminderStreak').checked = reminderPrefs.streak;
+      document.getElementById('reminderWater').checked = reminderPrefs.water;
+      document.getElementById('reminderMeal').checked = reminderPrefs.meal;
+      document.getElementById('reminderWaterStart').value = reminderPrefs.waterStart;
+      document.getElementById('reminderWaterEnd').value = reminderPrefs.waterEnd;
+      document.getElementById('reminderWaterInterval').value = String(reminderPrefs.waterInterval);
+
+      const status = document.getElementById('reminderStatus');
+      const button = document.getElementById('enableRemindersBtn');
+      if (!window.isSecureContext || !('Notification' in window)) {
+        status.textContent = 'Notifications are not available here. Open PulseLog over HTTPS in a supported browser.';
+        button.disabled = true;
+      } else if (Notification.permission === 'denied') {
+        status.textContent = 'Notifications are blocked. Allow them for PulseLog in your browser or device settings.';
+        button.textContent = 'Notifications blocked';
+        button.disabled = true;
+      } else {
+        button.disabled = false;
+        button.textContent = reminderPrefs.enabled && Notification.permission === 'granted'
+          ? 'Turn off notifications' : 'Enable notifications';
+        status.textContent = reminderPrefs.enabled && Notification.permission === 'granted'
+          ? 'Reminders are enabled while PulseLog is open.'
+          : 'Enable notifications to get reminders while PulseLog is open.';
+      }
+    }
+
+    async function showReminderNotification(title, body, tag) {
+      const options = {
+        body,
+        tag,
+        data: { url: new URL('./workout_tracker.html', window.location.href).href }
+      };
+      if ('serviceWorker' in navigator) {
+        const registration = await navigator.serviceWorker.getRegistration();
+        if (registration && typeof registration.showNotification === 'function') {
+          await registration.showNotification(title, options);
+          return;
+        }
+      }
+      new Notification(title, options);
+    }
+
+    async function checkScheduledReminders() {
+      if (reminderCheckRunning || !reminderPrefs.enabled || !('Notification' in window)
+        || Notification.permission !== 'granted') return;
+      reminderCheckRunning = true;
+      try {
+        const now = new Date();
+        const date = todayISO();
+        const currentMinutes = now.getHours() * 60 + now.getMinutes();
+        if (reminderPrefs.lastSentDate !== date) {
+          reminderPrefs.lastSentDate = date;
+          reminderPrefs.lastSent = {};
+        }
+        const due = [];
+        const addIfDue = (id, time, title, body) => {
+          const [hours, minutes] = time.split(':').map(Number);
+          const scheduledMinutes = hours * 60 + minutes;
+          if (currentMinutes >= scheduledMinutes && currentMinutes < scheduledMinutes + 5
+            && reminderPrefs.lastSent[id] !== time) {
+            due.push({ id, time, title, body });
+          }
+        };
+
+        if (reminderPrefs.streak && !getEntriesForDate(date).length) {
+          addIfDue('streak', '20:00', 'Keep your workout habit going',
+            'No workout is logged today. If it fits your plan, make time for some movement.');
+        }
+        if (reminderPrefs.meal && !getNutritionDay(date).meals.length) {
+          addIfDue('meal', '13:00', 'Make time for a nourishing meal',
+            'Take a break for a balanced meal that supports your day.');
+        }
+        if (reminderPrefs.water) {
+          const [startHour, startMinute] = reminderPrefs.waterStart.split(':').map(Number);
+          const [endHour, endMinute] = reminderPrefs.waterEnd.split(':').map(Number);
+          const start = startHour * 60 + startMinute;
+          const end = endHour * 60 + endMinute;
+          const waterTarget = getSuggestedWaterTarget(getNutritionDay(date).workoutMinutes);
+          if (end > start && (!waterTarget || getNutritionDay(date).waterMl < waterTarget)) {
+            for (let scheduled = start; scheduled <= end; scheduled += reminderPrefs.waterInterval * 60) {
+              const time = `${String(Math.floor(scheduled / 60)).padStart(2, '0')}:${String(scheduled % 60).padStart(2, '0')}`;
+              addIfDue(`water-${time}`, time, 'Time for some water',
+                'Take a moment to drink a glass of water.');
+            }
+          }
+        }
+
+        for (const reminder of due) {
+          await showReminderNotification(reminder.title, reminder.body, `pulselog-${reminder.id}`);
+          reminderPrefs.lastSent[reminder.id] = reminder.time;
+          saveReminderPrefs();
+        }
+      } catch (err) {
+        console.error('Could not send PulseLog reminder:', err);
+        document.getElementById('reminderStatus').textContent =
+          `Could not send a reminder: ${err.message}`;
+      } finally {
+        reminderCheckRunning = false;
+      }
+    }
+
+    function startReminderScheduler() {
+      clearInterval(reminderInterval);
+      if (!reminderPrefs.enabled || !('Notification' in window)
+        || Notification.permission !== 'granted') return;
+      checkScheduledReminders();
+      reminderInterval = setInterval(checkScheduledReminders, 30000);
+    }
+
+    async function toggleReminderNotifications() {
+      if (!window.isSecureContext || !('Notification' in window)) {
+        renderReminderSettings();
+        return;
+      }
+      if (reminderPrefs.enabled && Notification.permission === 'granted') {
+        reminderPrefs.enabled = false;
+        saveReminderPrefs();
+        startReminderScheduler();
+        renderReminderSettings();
+        return;
+      }
+      try {
+        const permission = Notification.permission === 'default'
+          ? await Notification.requestPermission() : Notification.permission;
+        if (permission !== 'granted') {
+          renderReminderSettings();
+          return;
+        }
+        reminderPrefs.enabled = true;
+        saveReminderPrefs();
+        renderReminderSettings();
+        startReminderScheduler();
+      } catch (err) {
+        console.error('Could not enable PulseLog notifications:', err);
+        document.getElementById('reminderStatus').textContent =
+          `Could not enable notifications: ${err.message}`;
       }
     }
 
@@ -4110,8 +4339,11 @@
           password,
           data: { name }
         };
+        const redirectUrl = new URL(window.location.href);
+        redirectUrl.search = '';
+        redirectUrl.hash = '';
         const response = await supabaseRequest(
-          `/auth/v1/signup?redirect_to=${encodeURIComponent(window.location.href)}`,
+          `/auth/v1/signup?redirect_to=${encodeURIComponent(redirectUrl.href)}`,
           {
             method: 'POST',
             body: signupData
@@ -4386,12 +4618,50 @@
       applyThemeAndPrefs(true);
     });
 
+    document.getElementById('enableRemindersBtn').addEventListener('click', toggleReminderNotifications);
+    [
+      'reminderStreak',
+      'reminderWater',
+      'reminderMeal',
+      'reminderWaterStart',
+      'reminderWaterEnd',
+      'reminderWaterInterval'
+    ].forEach((id) => {
+      document.getElementById(id).addEventListener('change', () => {
+        const waterStart = document.getElementById('reminderWaterStart').value;
+        const waterEnd = document.getElementById('reminderWaterEnd').value;
+        if (waterStart >= waterEnd) {
+          document.getElementById('reminderStatus').textContent =
+            'Choose a water reminder end time later than its start time.';
+          return;
+        }
+        reminderPrefs = {
+          ...reminderPrefs,
+          streak: document.getElementById('reminderStreak').checked,
+          water: document.getElementById('reminderWater').checked,
+          meal: document.getElementById('reminderMeal').checked,
+          waterStart,
+          waterEnd,
+          waterInterval: Number(document.getElementById('reminderWaterInterval').value)
+        };
+        saveReminderPrefs();
+        renderReminderSettings();
+        startReminderScheduler();
+      });
+    });
+
     if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
       window.addEventListener('load', () => {
         navigator.serviceWorker.register('./sw.js').catch(() => {});
       });
     }
 
+    renderReminderSettings();
+    startReminderScheduler();
+    window.addEventListener('focus', checkScheduledReminders);
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) checkScheduledReminders();
+    });
     document.getElementById('unitSelect').value = prefs.defaultUnit;
     applyThemeAndPrefs(false);
     renderSetInputs([{ weight: '', reps: '' }]);
