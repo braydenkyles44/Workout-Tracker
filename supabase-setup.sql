@@ -49,3 +49,17 @@ drop trigger if exists set_pulselog_user_data_updated_at
 create trigger set_pulselog_user_data_updated_at
   before update on public.pulselog_user_data
   for each row execute function public.set_pulselog_user_data_updated_at();
+
+create table if not exists public.pulselog_push_subscriptions (
+  endpoint text primary key,
+  user_id uuid not null references auth.users (id) on delete cascade,
+  subscription jsonb not null,
+  preferences jsonb not null default '{}'::jsonb,
+  timezone text not null default 'UTC',
+  last_sent jsonb not null default '{}'::jsonb,
+  updated_at timestamptz not null default now()
+);
+
+alter table public.pulselog_push_subscriptions enable row level security;
+revoke all on public.pulselog_push_subscriptions from anon, public, authenticated;
+grant all on public.pulselog_push_subscriptions to service_role;
