@@ -895,6 +895,16 @@
       display: grid;
       grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: 10px;
+    }
+
+    .auth-form {
+      display: grid;
+      gap: 10px;
+    }
+
+    .auth-message {
+      min-height: 1.4em;
+      margin: 10px 0;
       text-align: left;
     }
 
@@ -1034,7 +1044,7 @@
         </button>
         <div class="navigation-menu hidden" id="navigationMenu" aria-label="App navigation">
           <button type="button" class="primary" id="startWorkoutBtn">Start workout</button>
-          <button type="button" id="profileBtn">Profile</button>
+          <button type="button" id="profileBtn">Sign up / Log in</button>
           <button type="button" id="customizeBtn">Customize</button>
           <button type="button" class="tab-btn active" data-tab="log">Log</button>
           <button type="button" class="tab-btn" data-tab="progress">Progress</button>
@@ -1515,9 +1525,15 @@
       <h2 style="margin:0;font-size:1.15rem;">Your Profile</h2>
       <button type="button" id="closeProfileBtn" aria-label="Close profile">&times;</button>
     </div>
+    <p id="accountIdentity" class="muted"></p>
+    <button type="button" id="logoutBtn" style="width:100%;margin-bottom:12px;">Log out</button>
 
     <form id="profileForm">
       <div class="profile-grid">
+        <div>
+          <label for="profileName">Name</label>
+          <input type="text" id="profileName" maxlength="100" autocomplete="name" />
+        </div>
         <div>
           <label for="profileBirthday">Birthday</label>
           <input type="date" id="profileBirthday" />
@@ -1602,12 +1618,107 @@
     </section>
   </aside>
 
+  <aside id="authDrawer" class="drawer hidden" aria-label="Sign up or log in">
+    <div class="drawer-header">
+      <h2 style="margin:0;font-size:1.15rem;">PulseLog account</h2>
+      <button type="button" id="closeAuthBtn" aria-label="Close account form">&times;</button>
+    </div>
+    <p id="authSetupWarning" class="target-banner hidden"></p>
+    <div class="profile-grid">
+      <button type="button" id="showSignupBtn" class="primary">Sign up</button>
+      <button type="button" id="showLoginBtn">Log in</button>
+    </div>
+    <p id="authMessage" class="auth-message muted" role="status" aria-live="polite"></p>
+
+    <form id="signupForm" class="auth-form">
+      <div>
+        <label for="signupName">Name</label>
+        <input type="text" id="signupName" maxlength="100" autocomplete="name" required />
+      </div>
+      <div>
+        <label for="signupIdentifier">Email or phone number</label>
+        <input type="text" id="signupIdentifier" autocomplete="username" required
+          placeholder="Email or phone with country code" />
+      </div>
+      <div>
+        <label for="signupPassword">Password</label>
+        <input type="password" id="signupPassword" minlength="8" autocomplete="new-password" required />
+      </div>
+      <div class="profile-grid">
+        <div>
+          <label for="signupBirthday">Birthday</label>
+          <input type="date" id="signupBirthday" required />
+        </div>
+        <div>
+          <label for="signupUnit">Weight unit</label>
+          <select id="signupUnit">
+            <option value="lbs">lbs</option>
+            <option value="kg">kg</option>
+          </select>
+        </div>
+        <div>
+          <label for="signupWeight">Current weight (optional)</label>
+          <input type="number" id="signupWeight" min="1" step="any" autocomplete="off" />
+        </div>
+        <div>
+          <label for="signupHeight">Height in cm (optional)</label>
+          <input type="number" id="signupHeight" min="40" max="280" step="any" />
+        </div>
+        <div>
+          <label for="signupGoal">Fitness goal</label>
+          <select id="signupGoal">
+            <option value="muscle">Build muscle mass</option>
+            <option value="endurance">Build endurance</option>
+            <option value="strength">Become stronger</option>
+          </select>
+        </div>
+        <div>
+          <label for="signupTargetWeight">Target weight (optional)</label>
+          <input type="number" id="signupTargetWeight" min="1" step="any" />
+        </div>
+        <div>
+          <label for="signupTargetDate">Target date (optional)</label>
+          <input type="date" id="signupTargetDate" />
+        </div>
+      </div>
+      <button type="submit" class="primary">Create account</button>
+    </form>
+
+    <form id="loginForm" class="auth-form hidden">
+      <div>
+        <label for="loginIdentifier">Email or phone number</label>
+        <input type="text" id="loginIdentifier" autocomplete="username" required />
+      </div>
+      <div>
+        <label for="loginPassword">Password</label>
+        <input type="password" id="loginPassword" autocomplete="current-password" required />
+      </div>
+      <button type="submit" class="primary">Log in</button>
+    </form>
+
+    <form id="verifyForm" class="auth-form hidden">
+      <p>Enter the verification code sent to your email or phone. Email confirmation links can also finish verification automatically.</p>
+      <div>
+        <label for="verificationCode">Verification code</label>
+        <input type="text" id="verificationCode" inputmode="numeric" autocomplete="one-time-code"
+          maxlength="12" required />
+      </div>
+      <button type="submit" class="primary">Verify account</button>
+      <button type="button" id="resendVerificationBtn">Resend verification code</button>
+      <button type="button" id="verificationLoginBtn">Back to log in</button>
+    </form>
+  </aside>
+
+  <script src="./supabase-config.js"></script>
   <script>
     const STORAGE_KEY = 'pulselog_workouts_v1';
     const THEME_KEY = 'pulselog_theme_v1';
     const PREFS_KEY = 'pulselog_prefs_v1';
     const PLAN_KEY = 'pulselog_weekly_plan_v1';
     const PROFILE_KEY = 'pulselog_profile_v1';
+    const AUTH_SESSION_KEY = 'pulselog_auth_session_v1';
+    const PENDING_SIGNUP_KEY = 'pulselog_pending_signup_v1';
+    const SUPABASE_CONFIG = window.PULSELOG_SUPABASE_CONFIG || {};
 
     const THEMES = [
       { id: 'dark', label: 'Slate Dark', metaColor: '#0b1120', chartLine: '#3b82f6', chartFill: 'rgba(59, 130, 246, 0.2)' },
@@ -1733,6 +1844,11 @@
     let state = loadState();
     let planState = loadPlanState();
     let profile = loadProfile();
+    let authSession = null;
+    let authUser = null;
+    let cloudReady = false;
+    let cloudSyncTimer = null;
+    let authVerificationIdentity = null;
     let editingId = null;
     let chartInstance = null;
     let selectedWorkoutSource = '';
@@ -1782,6 +1898,7 @@
         }
         : null;
       return {
+        name: String(value.name || '').trim().slice(0, 100),
         birthday: isValidISODate(value.birthday) && value.birthday <= todayISO() ? value.birthday : '',
         weight: validPositiveNumber(value.weight),
         height: validPositiveNumber(value.height),
@@ -1810,6 +1927,7 @@
     function saveProfileData() {
       try {
         localStorage.setItem(PROFILE_KEY, JSON.stringify(profile));
+        scheduleCloudSync();
         return true;
       } catch (err) {
         console.warn('Could not save fitness profile:', err);
@@ -1949,38 +2067,31 @@
       };
     }
 
-    function loadState() {
-      try {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        if (raw) {
-          const parsed = JSON.parse(raw);
-          if (parsed && typeof parsed === 'object') {
-            return {
-              selectedDate: parsed.selectedDate || todayISO(),
-              workoutsByDate: parsed.workoutsByDate || {},
-              goals: Array.isArray(parsed.goals)
-                ? parsed.goals
-                  .filter((goal) => goal && typeof goal === 'object'
-                    && String(goal.exercise || '').trim()
-                    && Number.isInteger(Number(goal.target))
-                    && Number(goal.target) > 0 && Number(goal.target) <= 10000)
-                  .map((goal, index) => ({
-                    id: String(goal.id || `goal_${index}`).slice(0, 100),
-                    exercise: String(goal.exercise).trim().slice(0, 100),
-                    target: Number(goal.target)
-                  }))
-                : [],
-              earnedAchievements: Array.isArray(parsed.earnedAchievements)
-                ? Array.from(new Set(parsed.earnedAchievements.filter((id) =>
-                  ACHIEVEMENTS.some((achievement) => achievement.id === id))))
-                : [],
-              nutritionByDate: normalizeNutritionByDate(parsed.nutritionByDate),
-              nutritionTargets: normalizeNutritionTargets(parsed.nutritionTargets)
-            };
-          }
-        }
-      } catch (err) {
-        console.warn('Could not load saved workouts:', err);
+    function normalizeAppState(parsed) {
+      if (parsed && typeof parsed === 'object') {
+        return {
+          selectedDate: parsed.selectedDate || todayISO(),
+          workoutsByDate: parsed.workoutsByDate && typeof parsed.workoutsByDate === 'object'
+            ? parsed.workoutsByDate : {},
+          goals: Array.isArray(parsed.goals)
+            ? parsed.goals
+              .filter((goal) => goal && typeof goal === 'object'
+                && String(goal.exercise || '').trim()
+                && Number.isInteger(Number(goal.target))
+                && Number(goal.target) > 0 && Number(goal.target) <= 10000)
+              .map((goal, index) => ({
+                id: String(goal.id || `goal_${index}`).slice(0, 100),
+                exercise: String(goal.exercise).trim().slice(0, 100),
+                target: Number(goal.target)
+              }))
+            : [],
+          earnedAchievements: Array.isArray(parsed.earnedAchievements)
+            ? Array.from(new Set(parsed.earnedAchievements.filter((id) =>
+              ACHIEVEMENTS.some((achievement) => achievement.id === id))))
+            : [],
+          nutritionByDate: normalizeNutritionByDate(parsed.nutritionByDate),
+          nutritionTargets: normalizeNutritionTargets(parsed.nutritionTargets)
+        };
       }
       return {
         selectedDate: todayISO(),
@@ -1992,6 +2103,16 @@
       };
     }
 
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        return normalizeAppState(raw ? JSON.parse(raw) : null);
+      } catch (err) {
+        console.warn('Could not load saved workouts:', err);
+        return normalizeAppState(null);
+      }
+    }
+
     function saveState() {
       const newlyEarned = updateAchievements();
       try {
@@ -2001,6 +2122,7 @@
       } catch (err) {
         document.getElementById('saveStatus').textContent = 'Save warning';
       }
+      scheduleCloudSync();
       renderGoalsTab();
       renderNutritionTab();
       if (newlyEarned.length) {
@@ -2049,10 +2171,327 @@
       try {
         localStorage.setItem(PLAN_KEY, JSON.stringify(planState));
         document.getElementById('planSaveStatus').textContent = message;
+        scheduleCloudSync();
       } catch (err) {
         console.warn('Could not save workout plan:', err);
         document.getElementById('planSaveStatus').textContent = 'Save warning';
       }
+    }
+
+    function supabaseConfigured() {
+      if (typeof SUPABASE_CONFIG.url !== 'string'
+        || typeof SUPABASE_CONFIG.anonKey !== 'string'
+        || !SUPABASE_CONFIG.anonKey.trim()) return false;
+      try {
+        const url = new URL(SUPABASE_CONFIG.url);
+        return url.protocol === 'https:'
+          || (url.protocol === 'http:' && url.hostname === 'localhost');
+      } catch {
+        return false;
+      }
+    }
+
+    async function supabaseRequest(path, { method = 'GET', body, token = null, prefer } = {}) {
+      if (!supabaseConfigured()) throw new Error('Supabase is not configured. Add your project URL and public key to supabase-config.js.');
+      const baseUrl = SUPABASE_CONFIG.url.replace(/\/+$/, '');
+      const headers = {
+        apikey: SUPABASE_CONFIG.anonKey,
+        Authorization: `Bearer ${token || SUPABASE_CONFIG.anonKey}`
+      };
+      if (body !== undefined) headers['Content-Type'] = 'application/json';
+      if (prefer) headers.Prefer = prefer;
+      const response = await fetch(`${baseUrl}${path}`, {
+        method,
+        headers,
+        body: body === undefined ? undefined : JSON.stringify(body)
+      });
+      const responseText = await response.text();
+      let result = null;
+      if (responseText) {
+        try {
+          result = JSON.parse(responseText);
+        } catch {
+          throw new Error('Supabase returned an unreadable response.');
+        }
+      }
+      if (!response.ok) {
+        const message = result?.msg || result?.message || result?.error_description || result?.error;
+        throw new Error(message || `Supabase request failed (${response.status}).`);
+      }
+      return result;
+    }
+
+    function saveAuthSession(session) {
+      authSession = {
+        ...session,
+        expires_at: session.expires_at || Math.floor(Date.now() / 1000) + Number(session.expires_in || 3600)
+      };
+      authUser = session.user;
+      localStorage.setItem(AUTH_SESSION_KEY, JSON.stringify(authSession));
+    }
+
+    async function refreshAuthSession() {
+      if (!authSession?.refresh_token) throw new Error('Your session expired. Please log in again.');
+      const nextSession = await supabaseRequest('/auth/v1/token?grant_type=refresh_token', {
+        method: 'POST',
+        body: { refresh_token: authSession.refresh_token }
+      });
+      saveAuthSession(nextSession);
+      return authSession.access_token;
+    }
+
+    async function accessToken() {
+      if (!authSession?.access_token) throw new Error('Please log in again to sync your data.');
+      if (Number(authSession.expires_at) <= Math.floor(Date.now() / 1000) + 60) {
+        await refreshAuthSession();
+      }
+      return authSession.access_token;
+    }
+
+    function accountSnapshot() {
+      return {
+        state,
+        workoutPlan: planState,
+        profile
+      };
+    }
+
+    async function writeAccountSnapshot(data = accountSnapshot()) {
+      const token = await accessToken();
+      await supabaseRequest('/rest/v1/pulselog_user_data?on_conflict=user_id', {
+        method: 'POST',
+        token,
+        prefer: 'resolution=merge-duplicates,return=minimal',
+        body: { user_id: authUser.id, data }
+      });
+    }
+
+    async function readAccountSnapshot() {
+      const token = await accessToken();
+      const rows = await supabaseRequest(
+        `/rest/v1/pulselog_user_data?select=data&user_id=eq.${encodeURIComponent(authUser.id)}`,
+        { token }
+      );
+      return Array.isArray(rows) && rows.length ? rows[0].data : null;
+    }
+
+    function saveSnapshotLocally(data) {
+      const nextState = normalizeAppState(data?.state);
+      const nextPlan = normalizePlanState(data?.workoutPlan);
+      const cloudProfile = data?.profile && typeof data.profile === 'object' ? data.profile : {};
+      const nextProfile = normalizeProfile({
+        ...metadataProfile(authUser),
+        ...cloudProfile,
+        name: cloudProfile.name || authUser?.user_metadata?.name || ''
+      });
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(nextState));
+      localStorage.setItem(PLAN_KEY, JSON.stringify(nextPlan));
+      localStorage.setItem(PROFILE_KEY, JSON.stringify(nextProfile));
+      state = nextState;
+      planState = nextPlan;
+      profile = nextProfile;
+    }
+
+    function renderAccountData() {
+      renderLogTab();
+      renderProgressTab();
+      renderHistoryTab();
+      renderPlanTab();
+      renderGoalsTab();
+      renderNutritionTab();
+      renderProfile();
+    }
+
+    function metadataProfile(user) {
+      return normalizeProfile({
+        ...(user?.user_metadata || {}),
+        name: user?.user_metadata?.name || ''
+      });
+    }
+
+    function normalizedAuthIdentity(value) {
+      const identifier = String(value || '').trim();
+      if (identifier.includes('@')) {
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(identifier)) {
+          throw new Error('Enter a valid email address.');
+        }
+        return { email: identifier.toLowerCase(), key: identifier.toLowerCase() };
+      }
+      const phone = identifier.replace(/[()\s.-]/g, '');
+      if (!/^\+[1-9]\d{7,14}$/.test(phone)) {
+        throw new Error('Enter a valid phone number with country code, such as +15551234567.');
+      }
+      return { phone, key: phone };
+    }
+
+    function currentUserIdentity(user) {
+      const identity = user?.email || user?.phone;
+      if (!identity) return '';
+      try {
+        return normalizedAuthIdentity(identity).key;
+      } catch {
+        return '';
+      }
+    }
+
+    function setAccountButton() {
+      document.getElementById('profileBtn').textContent = authUser ? 'Profile' : 'Sign up / Log in';
+      document.getElementById('accountIdentity').textContent =
+        authUser?.email || authUser?.phone || '';
+    }
+
+    function scheduleCloudSync() {
+      if (!authUser || !cloudReady) {
+        if (!authUser) {
+          try {
+            const pending = JSON.parse(localStorage.getItem(PENDING_SIGNUP_KEY) || 'null');
+            if (pending?.identity) {
+              pending.data = accountSnapshot();
+              localStorage.setItem(PENDING_SIGNUP_KEY, JSON.stringify(pending));
+            }
+          } catch (err) {
+            console.warn('Could not update pending account data:', err);
+          }
+        }
+        return;
+      }
+      clearTimeout(cloudSyncTimer);
+      cloudSyncTimer = setTimeout(async () => {
+        try {
+          await writeAccountSnapshot();
+          document.getElementById('saveStatus').textContent =
+            `Synced · ${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}`;
+        } catch (err) {
+          console.error('Could not sync PulseLog data:', err);
+          document.getElementById('saveStatus').textContent = 'Cloud sync failed';
+          document.getElementById('authMessage').textContent = err.message;
+        }
+      }, 500);
+    }
+
+    async function activateAccount(session, signupIdentity = '') {
+      saveAuthSession(session);
+      const cloudData = await readAccountSnapshot();
+      if (cloudData) {
+        saveSnapshotLocally(cloudData);
+        try {
+          const pending = JSON.parse(localStorage.getItem(PENDING_SIGNUP_KEY) || 'null');
+          if (pending?.identity === (signupIdentity || currentUserIdentity(authUser))) {
+            localStorage.removeItem(PENDING_SIGNUP_KEY);
+          }
+        } catch (err) {
+          console.warn('Could not clear pending account import:', err);
+        }
+      } else {
+        let initialData = null;
+        try {
+          const pending = JSON.parse(localStorage.getItem(PENDING_SIGNUP_KEY) || 'null');
+          if (pending?.identity === (signupIdentity || currentUserIdentity(authUser))) {
+            initialData = pending.data;
+          }
+        } catch (err) {
+          console.warn('Could not read pending account import:', err);
+        }
+        if (initialData) {
+          saveSnapshotLocally(initialData);
+        } else {
+          state = normalizeAppState(null);
+          planState = normalizePlanState(null);
+          profile = metadataProfile(authUser);
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+          localStorage.setItem(PLAN_KEY, JSON.stringify(planState));
+          localStorage.setItem(PROFILE_KEY, JSON.stringify(profile));
+        }
+        cloudReady = true;
+        await writeAccountSnapshot();
+        localStorage.removeItem(PENDING_SIGNUP_KEY);
+      }
+      cloudReady = true;
+      setAccountButton();
+      authVerificationIdentity = null;
+      renderAccountData();
+      document.getElementById('authMessage').textContent = '';
+      document.getElementById('saveStatus').textContent = 'Account synced';
+    }
+
+    async function initializeAuth() {
+      if (!supabaseConfigured()) {
+        document.getElementById('authSetupWarning').textContent =
+          'Account sign-in needs a Supabase project. Follow SUPABASE_SETUP.md to configure it.';
+        document.getElementById('authSetupWarning').classList.remove('hidden');
+        return;
+      }
+      let pendingSignup = null;
+      try {
+        pendingSignup = JSON.parse(localStorage.getItem(PENDING_SIGNUP_KEY) || 'null');
+      } catch (err) {
+        console.warn('Could not read pending account verification:', err);
+      }
+      if (pendingSignup?.identity) {
+        authVerificationIdentity = pendingSignup.identity.includes('@')
+          ? { email: pendingSignup.identity, key: pendingSignup.identity }
+          : { phone: pendingSignup.identity, key: pendingSignup.identity };
+      }
+      const hashParams = new URLSearchParams(window.location.hash.replace(/^#/, ''));
+      const queryParams = new URLSearchParams(window.location.search);
+      try {
+        let callbackSession = null;
+        const tokenHash = queryParams.get('token_hash');
+        if (tokenHash) {
+          callbackSession = await supabaseRequest('/auth/v1/verify', {
+            method: 'POST',
+            body: {
+              token_hash: tokenHash,
+              type: queryParams.get('type') || 'signup'
+            }
+          });
+        } else if (hashParams.get('access_token') && hashParams.get('refresh_token')) {
+          const access = hashParams.get('access_token');
+          const user = await supabaseRequest('/auth/v1/user', { token: access });
+          callbackSession = {
+            access_token: access,
+            refresh_token: hashParams.get('refresh_token'),
+            expires_in: Number(hashParams.get('expires_in')) || 3600,
+            user
+          };
+        }
+        if (callbackSession?.access_token && callbackSession.user) {
+          await activateAccount(callbackSession);
+          window.history.replaceState({}, document.title, window.location.pathname);
+          return;
+        }
+      } catch (err) {
+        console.error('Could not complete PulseLog account verification:', err);
+        document.getElementById('authMessage').textContent =
+          `Could not verify the account: ${err.message}`;
+      }
+      let storedSession;
+      try {
+        storedSession = JSON.parse(localStorage.getItem(AUTH_SESSION_KEY) || 'null');
+      } catch (err) {
+        console.warn('Could not read saved account session:', err);
+        localStorage.removeItem(AUTH_SESSION_KEY);
+      }
+      if (!storedSession?.access_token || !storedSession?.user) return;
+      const previousData = accountSnapshot();
+      try {
+        authSession = storedSession;
+        authUser = storedSession.user;
+        if (Number(authSession.expires_at) <= Math.floor(Date.now() / 1000) + 60) {
+          await refreshAuthSession();
+        }
+        await activateAccount(authSession);
+      } catch (err) {
+        console.error('Could not restore PulseLog account:', err);
+        authSession = null;
+        authUser = null;
+        cloudReady = false;
+        localStorage.removeItem(AUTH_SESSION_KEY);
+        saveSnapshotLocally(previousData);
+        document.getElementById('authMessage').textContent =
+          `Could not load your account data: ${err.message} Please log in again.`;
+      }
+      setAccountButton();
     }
 
     function getEntriesForDate(isoDate) {
@@ -2412,6 +2851,7 @@
     }
 
     function renderProfile() {
+      document.getElementById('profileName').value = profile.name;
       document.getElementById('profileBirthday').value = profile.birthday;
       document.getElementById('profileWeight').value = profile.weight ?? '';
       document.getElementById('profileHeight').value = profile.height ?? '';
@@ -2515,6 +2955,7 @@
       const weight = validPositiveNumber(document.getElementById('profileWeight').value);
       const nextProfile = normalizeProfile({
         ...profile,
+        name: document.getElementById('profileName').value,
         birthday: document.getElementById('profileBirthday').value,
         weight,
         height: validPositiveNumber(document.getElementById('profileHeight').value),
@@ -3580,10 +4021,12 @@
     // Customization Drawer Controls
     const drawer = document.getElementById('customizeDrawer');
     const profileDrawer = document.getElementById('profileDrawer');
+    const authDrawer = document.getElementById('authDrawer');
     const backdrop = document.getElementById('drawerBackdrop');
 
     function openDrawer() {
       profileDrawer.classList.add('hidden');
+      authDrawer.classList.add('hidden');
       drawer.classList.remove('hidden');
       backdrop.classList.remove('hidden');
     }
@@ -3591,21 +4034,234 @@
     function closeDrawer() {
       drawer.classList.add('hidden');
       profileDrawer.classList.add('hidden');
+      authDrawer.classList.add('hidden');
       backdrop.classList.add('hidden');
     }
 
     function openProfileDrawer() {
       drawer.classList.add('hidden');
+      authDrawer.classList.add('hidden');
       renderProfile();
       profileDrawer.classList.remove('hidden');
       backdrop.classList.remove('hidden');
     }
 
-    document.getElementById('profileBtn').addEventListener('click', openProfileDrawer);
+    function openAuthDrawer(showSignup = true) {
+      drawer.classList.add('hidden');
+      profileDrawer.classList.add('hidden');
+      authDrawer.classList.remove('hidden');
+      backdrop.classList.remove('hidden');
+      document.getElementById('authSetupWarning').classList.toggle('hidden', supabaseConfigured());
+      document.getElementById('authMessage').textContent = '';
+      const showVerification = showSignup && Boolean(authVerificationIdentity);
+      document.getElementById('signupForm').classList.toggle('hidden', !showSignup || showVerification);
+      document.getElementById('loginForm').classList.toggle('hidden', showSignup || showVerification);
+      document.getElementById('verifyForm').classList.toggle('hidden', !showVerification);
+      document.getElementById('showSignupBtn').classList.toggle('primary', showSignup);
+      document.getElementById('showLoginBtn').classList.toggle('primary', !showSignup);
+    }
+
+    document.getElementById('profileBtn').addEventListener('click', () => {
+      if (authUser) openProfileDrawer();
+      else openAuthDrawer(true);
+    });
     document.getElementById('closeProfileBtn').addEventListener('click', closeDrawer);
+    document.getElementById('closeAuthBtn').addEventListener('click', closeDrawer);
     document.getElementById('customizeBtn').addEventListener('click', openDrawer);
     document.getElementById('closeDrawerBtn').addEventListener('click', closeDrawer);
     backdrop.addEventListener('click', closeDrawer);
+    document.getElementById('showSignupBtn').addEventListener('click', () => openAuthDrawer(true));
+    document.getElementById('showLoginBtn').addEventListener('click', () => openAuthDrawer(false));
+
+    document.getElementById('signupBirthday').max = todayISO();
+    document.getElementById('signupForm').addEventListener('submit', async (event) => {
+      event.preventDefault();
+      const message = document.getElementById('authMessage');
+      if (!supabaseConfigured()) {
+        message.textContent = 'Configure Supabase in supabase-config.js before creating an account.';
+        return;
+      }
+      const password = document.getElementById('signupPassword').value;
+      if (password.length < 8) {
+        message.textContent = 'Use a password with at least 8 characters.';
+        return;
+      }
+      const previousData = accountSnapshot();
+      try {
+        const identity = normalizedAuthIdentity(document.getElementById('signupIdentifier').value);
+        const name = document.getElementById('signupName').value.trim().slice(0, 100);
+        const signupProfile = normalizeProfile({
+          ...profile,
+          name,
+          birthday: document.getElementById('signupBirthday').value,
+          weight: validPositiveNumber(document.getElementById('signupWeight').value),
+          height: validPositiveNumber(document.getElementById('signupHeight').value),
+          unit: document.getElementById('signupUnit').value,
+          goal: document.getElementById('signupGoal').value,
+          targetWeight: validPositiveNumber(document.getElementById('signupTargetWeight').value),
+          targetDate: document.getElementById('signupTargetDate').value
+        });
+        if (!name || !signupProfile.birthday) {
+          message.textContent = 'Enter your name and a valid birthday.';
+          return;
+        }
+        const signupData = {
+          ...(identity.email ? { email: identity.email } : { phone: identity.phone }),
+          password,
+          data: { name }
+        };
+        const response = await supabaseRequest(
+          `/auth/v1/signup?redirect_to=${encodeURIComponent(window.location.href)}`,
+          {
+            method: 'POST',
+            body: signupData
+          }
+        );
+        profile = signupProfile;
+        localStorage.setItem(PROFILE_KEY, JSON.stringify(profile));
+        localStorage.setItem(PENDING_SIGNUP_KEY, JSON.stringify({
+          identity: identity.key,
+          data: accountSnapshot()
+        }));
+        if (response?.access_token && response?.user) {
+          await activateAccount(response, identity.key);
+          closeDrawer();
+        } else {
+          authVerificationIdentity = identity;
+          document.getElementById('loginIdentifier').value =
+            identity.email || identity.phone || '';
+          openAuthDrawer(true);
+          document.getElementById('authMessage').textContent =
+            'Account created. Enter the code we sent, or confirm using the link in your email.';
+        }
+      } catch (err) {
+        console.error('PulseLog sign-up failed:', err);
+        authSession = null;
+        authUser = null;
+        cloudReady = false;
+        localStorage.removeItem(AUTH_SESSION_KEY);
+        setAccountButton();
+        saveSnapshotLocally(previousData);
+        message.textContent = err.message;
+      }
+    });
+
+    document.getElementById('loginForm').addEventListener('submit', async (event) => {
+      event.preventDefault();
+      const message = document.getElementById('authMessage');
+      if (!supabaseConfigured()) {
+        message.textContent = 'Configure Supabase in supabase-config.js before logging in.';
+        return;
+      }
+      const previousData = accountSnapshot();
+      try {
+        const identity = normalizedAuthIdentity(document.getElementById('loginIdentifier').value);
+        const response = await supabaseRequest('/auth/v1/token?grant_type=password', {
+          method: 'POST',
+          body: {
+            ...(identity.email ? { email: identity.email } : { phone: identity.phone }),
+            password: document.getElementById('loginPassword').value
+          }
+        });
+        if (!response?.access_token || !response.user) {
+          throw new Error('Login did not return an authenticated session.');
+        }
+        await activateAccount(response);
+        closeDrawer();
+      } catch (err) {
+        console.error('PulseLog login failed:', err);
+        authSession = null;
+        authUser = null;
+        cloudReady = false;
+        localStorage.removeItem(AUTH_SESSION_KEY);
+        saveSnapshotLocally(previousData);
+        setAccountButton();
+        message.textContent = err.message;
+      }
+    });
+
+    document.getElementById('verifyForm').addEventListener('submit', async (event) => {
+      event.preventDefault();
+      const message = document.getElementById('authMessage');
+      if (!supabaseConfigured() || !authVerificationIdentity) {
+        message.textContent = 'Start sign-up again to request an account verification code.';
+        return;
+      }
+      try {
+        const identity = authVerificationIdentity;
+        const response = await supabaseRequest('/auth/v1/verify', {
+          method: 'POST',
+          body: {
+            type: identity.email ? 'email' : 'sms',
+            token: document.getElementById('verificationCode').value.trim(),
+            ...(identity.email ? { email: identity.email } : { phone: identity.phone })
+          }
+        });
+        if (!response?.access_token || !response.user) {
+          throw new Error('Verification did not return an authenticated session.');
+        }
+        await activateAccount(response, identity.key);
+        authVerificationIdentity = null;
+        closeDrawer();
+      } catch (err) {
+        console.error('PulseLog verification failed:', err);
+        message.textContent = err.message;
+      }
+    });
+
+    document.getElementById('verificationLoginBtn').addEventListener('click', () => {
+      openAuthDrawer(false);
+    });
+
+    document.getElementById('resendVerificationBtn').addEventListener('click', async () => {
+      const message = document.getElementById('authMessage');
+      if (!authVerificationIdentity) {
+        message.textContent = 'Start sign-up again to request a verification code.';
+        return;
+      }
+      try {
+        const identity = authVerificationIdentity;
+        await supabaseRequest('/auth/v1/resend', {
+          method: 'POST',
+          body: {
+            type: 'signup',
+            ...(identity.email ? { email: identity.email } : { phone: identity.phone })
+          }
+        });
+        message.textContent = 'A new verification code was sent.';
+      } catch (err) {
+        console.error('Could not resend PulseLog verification:', err);
+        message.textContent = err.message;
+      }
+    });
+
+    document.getElementById('logoutBtn').addEventListener('click', async () => {
+      const message = document.getElementById('authMessage');
+      try {
+        await supabaseRequest('/auth/v1/logout', {
+          method: 'POST',
+          token: await accessToken()
+        });
+        authSession = null;
+        authUser = null;
+        cloudReady = false;
+        clearTimeout(cloudSyncTimer);
+        localStorage.removeItem(AUTH_SESSION_KEY);
+        localStorage.removeItem(STORAGE_KEY);
+        localStorage.removeItem(PLAN_KEY);
+        localStorage.removeItem(PROFILE_KEY);
+        localStorage.removeItem(PENDING_SIGNUP_KEY);
+        state = normalizeAppState(null);
+        planState = normalizePlanState(null);
+        profile = normalizeProfile(null);
+        renderAccountData();
+        setAccountButton();
+        closeDrawer();
+      } catch (err) {
+        console.error('PulseLog logout failed:', err);
+        message.textContent = `Could not log out: ${err.message}`;
+      }
+    });
 
     document.getElementById('profileBirthday').max = todayISO();
     document.getElementById('profileBirthday').addEventListener('change', updateProfileAge);
@@ -3751,6 +4407,8 @@
       document.getElementById('achievementNotice').textContent =
         `Achievement unlocked: ${initialUnlocks.map((id) => ACHIEVEMENTS.find((achievement) => achievement.id === id).title).join(', ')} — +${points} points!`;
     }
+    setAccountButton();
+    initializeAuth();
   </script>
 </body>
 </html>

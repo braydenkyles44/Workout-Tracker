@@ -1,4 +1,4 @@
-const CACHE_NAME = 'pulselog-v3';
+const CACHE_NAME = 'pulselog-v4';
 const ASSETS_TO_CACHE = [
   './',
   './workout_tracker.html',
@@ -29,6 +29,10 @@ self.addEventListener('activate', (event) => {
 
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
+  if (new URL(event.request.url).pathname.endsWith('/supabase-config.js')) {
+    event.respondWith(fetch(event.request));
+    return;
+  }
 
   event.respondWith(
     caches.match(event.request).then((cachedResponse) => {
