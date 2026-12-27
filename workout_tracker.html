@@ -1519,7 +1519,7 @@
 
     <div class="custom-section">
       <h3 style="margin:0 0 4px;">Reminders</h3>
-      <p id="reminderStatus" class="muted" aria-live="polite">Enable notifications to get reminders while PulseLog is open.</p>
+      <p id="reminderStatus" class="muted" aria-live="polite">Enable notifications to get reminders, including when PulseLog is closed.</p>
       <button type="button" class="primary" id="enableRemindersBtn" style="width:100%;margin-bottom:12px;">Enable notifications</button>
       <label class="pref-toggle">
         <span>Workout streak · 8:00 PM</span>
@@ -1551,7 +1551,7 @@
         <span>Nourishing meal · 1:00 PM</span>
         <input type="checkbox" id="reminderMeal" checked />
       </label>
-      <p class="muted" style="margin-bottom:0;">Reminders use your device’s local time and are sent only while the app is open. Your browser may need PulseLog to be added to the Home Screen to allow notifications.</p>
+      <p class="muted" style="margin-bottom:0;">Background reminders require a signed-in account, push notifications enabled for this browser, and the Supabase push service configured. Reminders use your device’s local time. Some mobile browsers require PulseLog to be added to the Home Screen.</p>
     </div>
 
     <button type="button" id="resetPrefsBtn" style="width:100%;">Reset Customization Defaults</button>
@@ -1920,6 +1920,10 @@
     let reminderPrefs = loadReminderPrefs();
     let reminderInterval = null;
     let reminderCheckRunning = false;
+    let pushSyncTimer = null;
+    let pushApplicationServerKey = null;
+    let backgroundPushActive = false;
+    let backgroundPushError = '';
     let state = loadState();
     let planState = loadPlanState();
     let profile = loadProfile();
@@ -2037,9 +2041,10 @@
       }
     }
 
-    function saveReminderPrefs() {
+    function saveReminderPrefs(syncPush = true) {
       try {
         localStorage.setItem(REMINDER_PREFS_KEY, JSON.stringify(reminderPrefs));
+        if (syncPush) schedulePushPreferenceSync();
       } catch (err) {
         console.warn('Could not save reminder preferences:', err);
         document.getElementById('reminderStatus').textContent =
@@ -2069,9 +2074,80 @@
         button.textContent = reminderPrefs.enabled && Notification.permission === 'granted'
           ? 'Turn off notifications' : 'Enable notifications';
         status.textContent = reminderPrefs.enabled && Notification.permission === 'granted'
-          ? 'Reminders are enabled while PulseLog is open.'
-          : 'Enable notifications to get reminders while PulseLog is open.';
+          ? backgroundPushActive
+            ? 'Reminders are enabled while PulseLog is open or closed.'
+            : backgroundPushError
+              ? `Reminders work while PulseLog is open. Background delivery failed: ${backgroundPushError}`
+              : 'Reminders work while PulseLog is open. Sign in and configure Supabase push for background delivery.'
+          : 'Enable notifications to get reminders, including when PulseLog is closed.';
       }
+    }
+
+    function base64UrlToUint8Array(value) {
+      const padding = '='.repeat((4 - value.length % 4) % 4);
+      const base64 = (value + padding).replace(/-/g, '+').replace(/_/g, '/');
+      return Uint8Array.from(atob(base64), (character) => character.charCodeAt(0));
+    }
+
+    async function registerPushSubscription(preferences = reminderPrefs) {
+      if (!authUser) throw new Error('Sign in to enable reminders while PulseLog is closed.');
+      if (!('serviceWorker' in navigator) || !('PushManager' in window)) {
+        throw new Error('Background push is not supported by this browser.');
+      }
+      const token = await accessToken();
+      const registration = await navigator.serviceWorker.register('./sw.js');
+      if (!pushApplicationServerKey) {
+        const config = await supabaseRequest('/functions/v1/manage-push', { token });
+        pushApplicationServerKey = config?.publicKey;
+      }
+      if (!pushApplicationServerKey) {
+        throw new Error('The Supabase push service is not configured with a VAPID public key.');
+      }
+      let subscription = await registration.pushManager.getSubscription();
+      if (!subscription) {
+        subscription = await registration.pushManager.subscribe({
+          userVisibleOnly: true,
+          applicationServerKey: base64UrlToUint8Array(pushApplicationServerKey)
+        });
+      }
+      await supabaseRequest('/functions/v1/manage-push', {
+        method: 'POST',
+        token,
+        body: {
+          subscription: subscription.toJSON(),
+          preferences,
+          timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC'
+        }
+      });
+      backgroundPushActive = true;
+      backgroundPushError = '';
+      renderReminderSettings();
+    }
+
+    async function removePushSubscription() {
+      if (!authUser || !('serviceWorker' in navigator)) return;
+      const registration = await navigator.serviceWorker.getRegistration();
+      const subscription = await registration?.pushManager?.getSubscription();
+      if (!subscription) return;
+      await supabaseRequest('/functions/v1/manage-push', {
+        method: 'DELETE',
+        token: await accessToken(),
+        body: { endpoint: subscription.endpoint }
+      });
+    }
+
+    function schedulePushPreferenceSync() {
+      if (!reminderPrefs.enabled || !authUser) return;
+      clearTimeout(pushSyncTimer);
+      pushSyncTimer = setTimeout(() => {
+        registerPushSubscription().catch((err) => {
+          console.error('Could not sync background reminder settings:', err);
+          backgroundPushActive = false;
+          backgroundPushError = err.message;
+          document.getElementById('reminderStatus').textContent =
+            `Background reminders could not be synced: ${err.message}`;
+        });
+      }, 300);
     }
 
     async function showReminderNotification(title, body, tag) {
@@ -2138,7 +2214,7 @@
         for (const reminder of due) {
           await showReminderNotification(reminder.title, reminder.body, `pulselog-${reminder.id}`);
           reminderPrefs.lastSent[reminder.id] = reminder.time;
-          saveReminderPrefs();
+          saveReminderPrefs(false);
         }
       } catch (err) {
         console.error('Could not send PulseLog reminder:', err);
@@ -2163,8 +2239,18 @@
         return;
       }
       if (reminderPrefs.enabled && Notification.permission === 'granted') {
+        try {
+          await removePushSubscription();
+        } catch (err) {
+          console.error('Could not disable background reminders:', err);
+          document.getElementById('reminderStatus').textContent =
+            `Could not disable background reminders: ${err.message}`;
+          return;
+        }
+        backgroundPushActive = false;
+        backgroundPushError = '';
         reminderPrefs.enabled = false;
-        saveReminderPrefs();
+        saveReminderPrefs(false);
         startReminderScheduler();
         renderReminderSettings();
         return;
@@ -2176,9 +2262,24 @@
           renderReminderSettings();
           return;
         }
+        let backgroundError = null;
+        if (authUser) {
+          try {
+            await registerPushSubscription({ ...reminderPrefs, enabled: true });
+          } catch (err) {
+            backgroundError = err;
+            backgroundPushActive = false;
+            backgroundPushError = err.message;
+            console.error('Could not enable background reminders:', err);
+          }
+        }
         reminderPrefs.enabled = true;
-        saveReminderPrefs();
+        saveReminderPrefs(false);
         renderReminderSettings();
+        if (backgroundError) {
+          document.getElementById('reminderStatus').textContent =
+            `Reminders are enabled while PulseLog is open. Background delivery failed: ${backgroundError.message}`;
+        }
         startReminderScheduler();
       } catch (err) {
         console.error('Could not enable PulseLog notifications:', err);
@@ -2637,6 +2738,8 @@
       }
       cloudReady = true;
       setAccountButton();
+      renderReminderSettings();
+      schedulePushPreferenceSync();
       authVerificationIdentity = null;
       renderAccountData();
       document.getElementById('authMessage').textContent = '';
@@ -4470,6 +4573,7 @@
     document.getElementById('logoutBtn').addEventListener('click', async () => {
       const message = document.getElementById('authMessage');
       try {
+        await removePushSubscription();
         await supabaseRequest('/auth/v1/logout', {
           method: 'POST',
           token: await accessToken()
@@ -4488,6 +4592,9 @@
         profile = normalizeProfile(null);
         renderAccountData();
         setAccountButton();
+        backgroundPushActive = false;
+        backgroundPushError = '';
+        renderReminderSettings();
         closeDrawer();
       } catch (err) {
         console.error('PulseLog logout failed:', err);

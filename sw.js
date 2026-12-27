@@ -1,4 +1,4 @@
-const CACHE_NAME = 'pulselog-v5';
+const CACHE_NAME = 'pulselog-v6';
 const ASSETS_TO_CACHE = [
   './',
   './workout_tracker.html',
@@ -51,6 +51,29 @@ self.addEventListener('fetch', (event) => {
       return cachedResponse || fetchPromise;
     })
   );
+});
+
+self.addEventListener('push', (event) => {
+  event.waitUntil((async () => {
+    let payload = {};
+    try {
+      payload = event.data ? event.data.json() : {};
+    } catch {
+      payload = { body: event.data?.text() };
+    }
+
+    const targetUrl = new URL(
+      payload.url || './workout_tracker.html',
+      self.location.href
+    );
+    if (targetUrl.origin !== self.location.origin) return;
+
+    await self.registration.showNotification(payload.title || 'PulseLog reminder', {
+      body: payload.body || 'It’s time for your PulseLog reminder.',
+      tag: payload.tag || 'pulselog-reminder',
+      data: { url: targetUrl.href }
+    });
+  })());
 });
 
 self.addEventListener('notificationclick', (event) => {
