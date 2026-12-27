@@ -726,6 +726,23 @@
       margin: 12px 0;
     }
 
+    .workout-source-btn {
+      min-height: 104px;
+      padding: 16px;
+      text-align: left;
+      background: var(--bg);
+      font-weight: 700;
+      transition: border-color 0.15s ease, background-color 0.15s ease, transform 0.1s ease;
+    }
+
+    .workout-source-btn span {
+      display: block;
+      margin-top: 5px;
+      color: var(--muted);
+      font-size: 0.82rem;
+      font-weight: 400;
+    }
+
     .workout-source-btn.active,
     .rest-option.active {
       border-color: var(--accent);
@@ -733,15 +750,44 @@
       color: var(--accent);
     }
 
+    .session-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .session-progress-track {
+      width: min(220px, 100%);
+      height: 7px;
+      overflow: hidden;
+      background: var(--surface-2);
+      border-radius: var(--radius-pill);
+    }
+
+    .session-progress-fill {
+      height: 100%;
+      background: var(--accent);
+      border-radius: inherit;
+      transition: width 0.2s ease;
+    }
+
     .session-set {
       display: grid;
-      gap: 14px;
-      max-width: 520px;
-      margin: 18px auto;
+      gap: 18px;
+      max-width: 560px;
+      margin: 8px auto;
       text-align: center;
     }
 
     .session-set-count {
+      width: fit-content;
+      margin: 0 auto;
+      padding: 5px 12px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-pill);
+      background: var(--surface);
       color: var(--accent);
       font-size: 0.9rem;
       font-weight: 700;
@@ -751,7 +797,23 @@
 
     .session-exercise-name {
       margin: 0;
-      font-size: clamp(1.5rem, 5vw, 2rem);
+      font-size: clamp(1.8rem, 7vw, 2.6rem);
+      line-height: 1.15;
+    }
+
+    .session-target {
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .session-target span {
+      padding: 6px 12px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-pill);
+      background: var(--surface);
+      font-size: 0.88rem;
     }
 
     .session-inputs {
@@ -769,9 +831,38 @@
     }
 
     .session-timer {
-      font-size: 2.5rem;
+      color: var(--accent);
+      font-size: clamp(3rem, 12vw, 4rem);
       font-weight: 750;
+      line-height: 1.1;
       font-variant-numeric: tabular-nums;
+    }
+
+    .session-rest-panel {
+      padding: 20px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-card);
+      background: var(--surface);
+    }
+
+    body.guided-workout-mode {
+      background-image: radial-gradient(ellipse at 50% 0, var(--accent-soft), transparent 55%);
+    }
+
+    body.guided-workout-mode header {
+      display: none;
+    }
+
+    body.guided-workout-mode .container {
+      max-width: 760px;
+    }
+
+    body.guided-workout-mode #guidedWorkoutScreen {
+      padding-top: 18px;
+    }
+
+    body.guided-workout-mode #guidedWorkoutScreen > .card:first-child {
+      border-top-color: var(--accent);
     }
 
     .session-actions {
@@ -867,18 +958,28 @@
     </header>
 
     <section id="guidedWorkoutScreen" class="hidden" aria-label="Guided workout">
-      <div class="card">
+      <div class="card" id="workoutSetupCard">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;">
           <div>
-            <h2 style="margin:0;font-size:1.2rem;">Start a workout</h2>
-            <p class="muted" style="margin:4px 0 0;">Choose what you want to do today.</p>
+            <div class="session-set-count" style="margin:0 0 8px;">Workout setup</div>
+            <h2 style="margin:0;font-size:1.5rem;">What are we training today?</h2>
+            <p class="muted" style="margin:4px 0 0;">Pick a starting point and we’ll guide you through each set.</p>
           </div>
           <button type="button" id="exitWorkoutSetupBtn">Back to app</button>
         </div>
         <div class="workout-source-options" id="workoutSourceOptions">
-          <button type="button" class="workout-source-btn" data-workout-source="plan">Use my workout plan</button>
-          <button type="button" class="workout-source-btn" data-workout-source="previous">Repeat last week</button>
-          <button type="button" class="workout-source-btn" data-workout-source="custom">Build a workout</button>
+          <button type="button" class="workout-source-btn" data-workout-source="plan">
+            Use my workout plan
+            <span>Follow today’s exercises and targets</span>
+          </button>
+          <button type="button" class="workout-source-btn" data-workout-source="previous">
+            Repeat last week
+            <span>Pick up where your recent training left off</span>
+          </button>
+          <button type="button" class="workout-source-btn" data-workout-source="custom">
+            Build a workout
+            <span>Choose exercises, sets, and reps yourself</span>
+          </button>
         </div>
 
         <div id="planWorkoutSetup" class="hidden">
@@ -912,18 +1013,22 @@
           </form>
           <div id="manualExerciseList" style="margin-top:10px;"></div>
         </div>
-        <button type="button" class="primary hidden" id="beginWorkoutBtn" style="margin-top:14px;">Begin workout</button>
+        <button type="button" class="primary hidden" id="beginWorkoutBtn" style="margin-top:14px;">Start session</button>
       </div>
 
       <div id="activeWorkoutScreen" class="hidden">
-        <div class="card">
-          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+        <div class="card session-header">
+          <div style="flex:1;min-width:180px;">
             <div>
+              <div class="session-set-count" style="margin:0 0 6px;">Workout in progress</div>
               <h2 id="sessionTitle" style="margin:0;font-size:1.2rem;">Your workout</h2>
-              <p id="sessionProgress" class="muted" style="margin:4px 0 0;"></p>
+              <p id="sessionProgress" class="muted" style="margin:4px 0 8px;"></p>
             </div>
-            <button type="button" id="cancelWorkoutBtn">End workout</button>
+            <div class="session-progress-track" role="progressbar" aria-label="Workout progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+              <div id="sessionProgressFill" class="session-progress-fill" style="width:0%;"></div>
+            </div>
           </div>
+          <button type="button" id="cancelWorkoutBtn">End workout</button>
         </div>
         <div id="sessionExerciseCard" class="card"></div>
         <div id="sessionCompleteCard" class="card hidden">
@@ -2438,6 +2543,7 @@
     }
 
     function showGuidedWorkout() {
+      document.body.classList.add('guided-workout-mode');
       document.querySelector('.tabs').classList.add('hidden');
       ['log', 'progress', 'history', 'plan', 'goals'].forEach((tab) => {
         document.getElementById(`tab-${tab}`).classList.add('hidden');
@@ -2452,6 +2558,7 @@
       }
       workoutSession = null;
       document.getElementById('guidedWorkoutScreen').classList.add('hidden');
+      document.body.classList.remove('guided-workout-mode');
       document.querySelector('.tabs').classList.remove('hidden');
       switchTab('log');
       renderLogTab();
@@ -2459,6 +2566,7 @@
 
     function startGuidedWorkout() {
       showGuidedWorkout();
+      document.getElementById('workoutSetupCard').classList.remove('hidden');
       document.getElementById('activeWorkoutScreen').classList.add('hidden');
       document.getElementById('workoutSourceOptions').classList.remove('hidden');
       document.getElementById('planWorkoutSetup').classList.add('hidden');
@@ -2533,6 +2641,7 @@
       document.getElementById('previousWorkoutSetup').classList.add('hidden');
       document.getElementById('customWorkoutSetup').classList.add('hidden');
       document.getElementById('beginWorkoutBtn').classList.add('hidden');
+      document.getElementById('workoutSetupCard').classList.add('hidden');
       document.getElementById('activeWorkoutScreen').classList.remove('hidden');
       renderActiveWorkout();
     }
@@ -2544,14 +2653,18 @@
       document.getElementById('sessionTitle').textContent = session.title;
       document.getElementById('sessionProgress').textContent =
         `Exercise ${Math.min(session.exerciseIndex + 1, session.exercises.length)} of ${session.exercises.length}`;
+      const totalSets = session.exercises.reduce((sum, item) => sum + item.sets.length, 0);
+      const totalCompletedSets = session.exercises.reduce((sum, item) => sum + item.completedSets.length, 0);
+      const progress = totalSets ? Math.round((totalCompletedSets / totalSets) * 100) : 0;
+      document.getElementById('sessionProgressFill').style.width = `${progress}%`;
+      document.querySelector('.session-progress-track').setAttribute('aria-valuenow', String(progress));
       const exerciseCard = document.getElementById('sessionExerciseCard');
       const completeCard = document.getElementById('sessionCompleteCard');
       if (!exercise) {
         exerciseCard.classList.add('hidden');
         completeCard.classList.remove('hidden');
-        const completed = session.exercises.reduce((sum, item) => sum + item.completedSets.length, 0);
         document.getElementById('sessionCompleteSummary').textContent =
-          `${session.exercises.length} exercises and ${completed} completed sets are ready to save to your workout log.`;
+          `${session.exercises.length} exercises and ${totalCompletedSets} completed sets are ready to save to your workout log.`;
         return;
       }
 
@@ -2578,18 +2691,20 @@
         <div class="session-set">
           <div class="session-set-count">Exercise ${session.exerciseIndex + 1} of ${session.exercises.length}</div>
           <h2 class="session-exercise-name">${escapeHtml(exercise.name)}</h2>
-          <strong>Set ${completedSets + 1} of ${exercise.sets.length}</strong>
-          ${exercise.repInstruction ? `<div class="muted">Target: ${escapeHtml(exercise.repInstruction)} reps</div>` : ''}
+          <div class="session-target">
+            <span><strong>Set</strong> ${completedSets + 1} / ${exercise.sets.length}</span>
+            <span><strong>Target</strong> ${escapeHtml(exercise.repInstruction || set.reps)} reps</span>
+          </div>
           ${timerActive ? `
-            <div>
-              <div class="muted">Resting</div>
+            <div class="session-rest-panel">
+              <div class="session-set-count">Rest and recover</div>
               <div class="session-timer" id="sessionTimer" aria-live="off"></div>
               <button type="button" data-session-skip-rest>Skip rest</button>
             </div>
           ` : `
             <div class="session-inputs">
               <div>
-                <label for="sessionSetReps">Reps</label>
+                <label for="sessionSetReps">Reps completed</label>
                 <input type="number" id="sessionSetReps" min="1" max="1000" value="${set.reps}" required />
               </div>
               <div>
@@ -2674,6 +2789,7 @@
       if (workoutSession) {
         showGuidedWorkout();
         document.getElementById('workoutSourceOptions').classList.add('hidden');
+        document.getElementById('workoutSetupCard').classList.add('hidden');
         document.getElementById('activeWorkoutScreen').classList.remove('hidden');
         renderActiveWorkout();
       } else {
