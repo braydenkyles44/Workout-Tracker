@@ -121,25 +121,40 @@
 
     header {
       display: flex;
-      flex-wrap: wrap;
-      justify-content: space-between;
+      position: relative;
+      justify-content: center;
       align-items: center;
-      gap: 12px;
       margin-bottom: 10px;
-      padding: 8px 2px 14px;
+      padding: 8px 52px 14px;
       border-bottom: 1px solid var(--border);
     }
 
     .brand {
       display: flex;
+      flex-direction: column;
       align-items: center;
-      gap: 10px;
+      gap: 2px;
+    }
+
+    .brand-title {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
     }
 
     .brand h1 {
       margin: 0;
-      font-size: 1.45rem;
+      font-size: clamp(1.75rem, 7vw, 2.4rem);
+      line-height: 1.1;
       font-weight: 750;
+    }
+
+    .brand-logo {
+      width: 34px;
+      height: 34px;
+      flex: 0 0 auto;
+      color: var(--accent);
     }
 
     .save-status {
@@ -151,7 +166,27 @@
 
     .header-actions {
       display: flex;
-      position: relative;
+      position: absolute;
+      top: 8px;
+      right: 2px;
+    }
+
+    .menu-toggle {
+      display: grid;
+      width: 42px;
+      height: 42px;
+      align-content: center;
+      justify-items: center;
+      gap: 5px;
+      padding: 7px;
+    }
+
+    .menu-toggle span {
+      display: block;
+      width: 20px;
+      height: 2px;
+      border-radius: 2px;
+      background: currentColor;
     }
 
     .navigation-menu {
@@ -982,11 +1017,20 @@
   <div class="container">
     <header>
       <div class="brand">
-        <h1>PulseLog</h1>
+        <div class="brand-title">
+          <svg class="brand-logo" viewBox="0 0 64 64" aria-hidden="true">
+            <path d="M5 33h14l7-18 12 35 9-24 6 7h6" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+          <h1>PulseLog</h1>
+        </div>
         <span id="saveStatus" class="save-status">Auto-saved</span>
       </div>
       <div class="header-actions">
-        <button type="button" id="navigationMenuBtn" aria-expanded="false" aria-controls="navigationMenu">Menu</button>
+        <button type="button" class="menu-toggle" id="navigationMenuBtn" aria-label="Toggle navigation menu" aria-expanded="false" aria-controls="navigationMenu">
+          <span></span>
+          <span></span>
+          <span></span>
+        </button>
         <div class="navigation-menu hidden" id="navigationMenu" aria-label="App navigation">
           <button type="button" class="primary" id="startWorkoutBtn">Start workout</button>
           <button type="button" id="profileBtn">Profile</button>
